@@ -1,0 +1,105 @@
+/* Liquid Dark Theme for Room Header */
+
+.room-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    /* No border radius, it's a bar inside the wrapper now or separate */
+}
+
+/* Since header is now top of chat wrapper usually, or separate. 
+   Assuming it's inside the wrapper based on previous CSS, keeping it liquid. */
+
+.room-code-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.room-code-section:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.room-code-label {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.room-code-value {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1rem;
+    color: white;
+    /* Clean white for readability */
+    letter-spacing: 0.05em;
+}
+
+.copy-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-gold);
+    /* Gold icon */
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.copy-button:hover {
+    opacity: 1;
+}
+
+.copied-toast {
+    position: absolute;
+    top: 120%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    background: var(--accent-gold);
+    color: black;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 100px;
+    white-space: nowrap;
+    animation: fadeIn 0.2s ease;
+    z-index: 20;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.participants-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.875rem;
+}
+
+.participant-count {
+    font-weight: 600;
+    color: white;
+}
+
+@media (max-width: 480px) {
+    .room-header {
+        padding: 12px 16px;
+    }
+
+    .room-code-label {
+        display: none;
+    }
+
+    /* Save space */
+}

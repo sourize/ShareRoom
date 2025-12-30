@@ -1,0 +1,172 @@
+/* Liquid Chat Input */
+
+.chat-input-container {
+    position: relative;
+    background: transparent;
+    border-radius: 20px;
+    transition: all 0.2s;
+}
+
+/* Form Layout */
+.chat-input-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    /* Increased gap */
+    padding: 8px;
+    /* Added padding to prevent touching edges */
+}
+
+.file-input-hidden {
+    display: none;
+}
+
+.attach-button {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, 0.5);
+    transition: all 0.2s;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.attach-button:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.chat-textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 12px 0;
+    color: white;
+    font-size: 1rem;
+    resize: none;
+    min-height: 24px;
+    max-height: 120px;
+    line-height: 1.5;
+}
+
+.chat-textarea:focus {
+    outline: none;
+}
+
+.chat-textarea::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+.send-button {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    /* Revert to White */
+    color: black;
+    border-radius: 50%;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+    border: none;
+    flex-shrink: 0;
+}
+
+.send-button:hover:not(:disabled) {
+    transform: scale(1.05);
+    box-shadow: 0 0 30px rgba(255, 255, 255, 0.3);
+    background: #f8fafc;
+}
+
+.send-button:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.send-button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.3);
+    box-shadow: none;
+}
+
+/* File Preview Bar */
+.file-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    /* Separated visually */
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.file-preview-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.file-preview-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.file-preview-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.file-preview-name {
+    font-size: 0.85rem;
+    color: white;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-preview-remove {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.4);
+    border-radius: 50%;
+    transition: all 0.2s;
+}
+
+.file-preview-remove:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+/* Drop Overlay */
+.drop-overlay {
+    position: absolute;
+    inset: -10px;
+    background: rgba(251, 191, 36, 0.1);
+    /* Gold tint on drop */
+    border: 2px dashed var(--accent-gold);
+    border-radius: 20px;
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-gold);
+    font-weight: 600;
+}

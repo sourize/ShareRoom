@@ -1,0 +1,148 @@
+/* Liquid Dark Theme for Room Page */
+
+.room-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-dark);
+    /* Deep black */
+    background-image:
+        radial-gradient(circle at 15% 50%, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        radial-gradient(circle at 85% 30%, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 800px 800px;
+}
+
+.room-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 80px;
+    /* Header height */
+    position: relative;
+    z-index: 10;
+}
+
+/* Liquid Orb Background Effect for Room */
+.room-main::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.03) 0%, transparent 70%);
+    z-index: -1;
+    pointer-events: none;
+    filter: blur(80px);
+}
+
+.room-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+    padding: var(--space-6);
+}
+
+/* Unified Chat Wrapper - The "Glass Tablet" look */
+.room-chat-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: rgba(20, 20, 20, 0.6);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 24px;
+    overflow: hidden;
+    min-height: 0;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+
+/* Expiry Notice */
+.expiry-notice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: rgba(251, 191, 36, 0.1);
+    /* Gold tint */
+    border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+    color: var(--accent-gold);
+    font-size: var(--text-sm);
+    font-weight: 500;
+}
+
+.room-messages {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    padding: var(--space-4);
+}
+
+/* Input Area Container */
+.room-input {
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+/* Override ChatInput container styles when inside room */
+.room-input .chat-input-container {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.room-input .chat-input-container:focus-within {
+    border-color: rgba(251, 191, 36, 0.3);
+    /* Gold focus */
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Loading State */
+.loading-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-top-color: var(--accent-gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .room-container {
+        padding: 0;
+        height: 100vh;
+    }
+
+    .room-chat-wrapper {
+        border-radius: 0;
+        border: none;
+        height: 100%;
+    }
+
+    .room-input {
+        padding: 12px;
+    }
+}

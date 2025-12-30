@@ -1,0 +1,116 @@
+.abstract-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0.8;
+}
+
+/* Liquid Orb Effect */
+.liquid-orb-container {
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px;
+    height: 500px;
+    filter: blur(10px);
+    /* Soften edges */
+}
+
+/* The dark liquid metallic blob */
+.liquid-orb {
+    position: absolute;
+    inset: 0;
+    border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.1), transparent 60%),
+        linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+    box-shadow: inset -20px -20px 40px rgba(255, 255, 255, 0.05),
+        inset 20px 20px 40px rgba(0, 0, 0, 0.8);
+    animation: liquid-morph 15s ease-in-out infinite alternate;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+/* The golden glow inside/around */
+.liquid-orb-inner {
+    position: absolute;
+    width: 150%;
+    height: 150%;
+    top: -25%;
+    left: -25%;
+    background: conic-gradient(from 180deg at 50% 50%,
+            transparent 0deg,
+            rgba(251, 191, 36, 0.2) 60deg,
+            /* Gold */
+            rgba(255, 255, 255, 0.4) 120deg,
+            /* White highlight */
+            transparent 180deg);
+    filter: blur(40px);
+    mix-blend-mode: overlay;
+    animation: rotate-glow 10s linear infinite;
+    border-radius: 50%;
+}
+
+.liquid-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.15) 0%, transparent 70%);
+    filter: blur(60px);
+    z-index: -1;
+    animation: glow-pulse 4s ease-in-out infinite;
+}
+
+.star-particle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 10px white;
+}
+
+@keyframes liquid-morph {
+    0% {
+        border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+    }
+
+    33% {
+        border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    }
+
+    66% {
+        border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
+    }
+
+    100% {
+        border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+    }
+}
+
+@keyframes rotate-glow {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive adjustment */
+@media (min-width: 1024px) {
+    .liquid-orb-container {
+        width: 700px;
+        height: 700px;
+    }
+}
