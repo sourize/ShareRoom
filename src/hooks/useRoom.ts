@@ -101,12 +101,12 @@ export function useRoom(roomId: string, username: string) {
         }
     }, [roomId, username])
 
-    // Auto-prune expired messages every 5 seconds
+    // Auto-prune expired messages every 1 second
     useEffect(() => {
         const interval = setInterval(() => {
             const fiveMinutesAgo = Date.now() - 5 * 60 * 1000
             setMessages(prev => prev.filter(msg => msg.timestamp.getTime() > fiveMinutesAgo))
-        }, 5000)
+        }, 1000)
 
         return () => clearInterval(interval)
     }, [])
