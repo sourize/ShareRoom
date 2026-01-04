@@ -29,7 +29,7 @@ export function ProgressRing({ radius = 10, stroke = 2, progress }: ProgressRing
                     r={normalizedRadius}
                     cx={radius}
                     cy={radius}
-                    className="text-indigo-600 transition-all duration-300 ease-in-out"
+                    className="transition-all duration-300 ease-in-out"
                 />
             </svg>
         </div>

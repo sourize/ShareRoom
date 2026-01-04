@@ -48,7 +48,7 @@ export default function RoomPage() {
     }
 
     return (
-        <div className="flex h-screen flex-col bg-[#FBFBFB]">
+        <div className="flex h-[100dvh] flex-col bg-[#FBFBFB]">
             <RoomHeader
                 roomId={roomId}
                 participantCount={participants.length || 1}

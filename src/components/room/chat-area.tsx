@@ -65,7 +65,6 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
         <div className={cn("group flex flex-col relative", isGrouped ? "mt-1" : "mt-6")}>
 
             {/* Sender Metadata (Only if not grouped) */}
-            {/* Sender Metadata (Only if not grouped) */}
             {!isGrouped && (
                 <div className={cn("flex items-center gap-2 mb-1 pl-1", isMe ? "justify-end" : "justify-start")}>
                     <span className="text-xs font-semibold text-neutral-900">{message.sender}</span>
@@ -74,99 +73,99 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
             )}
 
             {/* Bubble Container + Status */}
-            <div className={cn("flex w-full items-end gap-2", isMe ? "justify-end" : "justify-start")}>
+            <div className={cn("flex w-full", isMe ? "justify-end" : "justify-start")}>
 
-                {/* Left Side Status (for ME, it would be on left if we want inner-side, but let's stick to outer side for consistency? No, usually next to bubble) */}
-                {/* Let's put the ring always on the 'inner' side relative to screen edge, or just consistent 'end' of bubble? */}
-                {/* Design choice: For 'Me', ring on Left. For 'Others', ring on Right. */}
+                {/* Inner wrapper to keep Ring and Bubble glued together */}
+                <div className={cn("flex items-end gap-2 max-w-[90%] sm:max-w-[75%]", isMe ? "justify-end" : "justify-start")}>
 
-                {isMe && (
-                    <div title="Expires in 5 minutes" className="mb-1 text-neutral-400">
-                        <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
-                    </div>
-                )}
-
-                <div className={cn(
-                    "relative max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed shadow-sm transition-all border",
-                    isMe
-                        ? "bg-slate-50 border-slate-100 text-slate-900 rounded-tr-sm"
-                        : "bg-white border-neutral-100 text-neutral-900 rounded-tl-sm",
-                    message.type === 'code' && "max-w-full w-full sm:max-w-full bg-slate-900 border-slate-800 p-0 overflow-hidden rounded-xl",
-                    message.type === 'image' && "p-1 bg-white border-neutral-100"
-                )}>
-
-                    {/* Text Content */}
-                    {message.type === 'text' && (
-                        <div className="whitespace-pre-wrap break-words">{message.content}</div>
+                    {isMe && (
+                        <div title="Expires in 5 minutes" className="mb-1 text-neutral-400 shrink-0">
+                            <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
+                        </div>
                     )}
 
-                    {/* Code Content */}
-                    {message.type === 'code' && (
-                        <div className="relative group/code">
-                            <div className="flex items-center justify-between px-4 py-2 bg-slate-800 border-b border-slate-700">
-                                <span className="text-xs font-mono text-slate-400">Code Snippet</span>
-                                <button onClick={handleCopy} className="text-slate-400 hover:text-slate-200 transition-colors">
+                    <div className={cn(
+                        "relative rounded-2xl px-4 py-3 text-[15px] leading-relaxed shadow-sm transition-all border",
+                        isMe
+                            ? "bg-slate-50 border-slate-100 text-slate-900 rounded-tr-sm"
+                            : "bg-white border-neutral-100 text-neutral-900 rounded-tl-sm",
+                        message.type === 'code' && "max-w-full w-full bg-slate-900 border-slate-800 p-0 overflow-hidden rounded-xl",
+                        message.type === 'image' && "p-1 bg-white border-neutral-100"
+                    )}>
+
+                        {/* Text Content */}
+                        {message.type === 'text' && (
+                            <div className="whitespace-pre-wrap break-words">{message.content}</div>
+                        )}
+
+                        {/* Code Content */}
+                        {message.type === 'code' && (
+                            <div className="relative group/code">
+                                <div className="flex items-center justify-between px-4 py-2 bg-slate-800 border-b border-slate-700">
+                                    <span className="text-xs font-mono text-slate-400">Code Snippet</span>
+                                    <button onClick={handleCopy} className="text-slate-400 hover:text-slate-200 transition-colors">
+                                        {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                                    </button>
+                                </div>
+                                <pre className="p-4 font-mono text-xs text-slate-300 overflow-x-auto">
+                                    <code>{message.content}</code>
+                                </pre>
+                            </div>
+                        )}
+
+                        {/* Image Content */}
+                        {message.type === 'image' && (
+                            <div className="relative">
+                                <img src={message.content} alt="Shared" className="rounded-xl max-h-[400px] w-auto object-cover" />
+                                <button
+                                    onClick={handleDownload}
+                                    className="absolute bottom-2 right-2 bg-black/50 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+                                    title="Download"
+                                >
+                                    <Download className="h-4 w-4" />
+                                </button>
+                            </div>
+                        )}
+
+                        {/* File Content */}
+                        {message.type === 'file' && (
+                            <div className="flex items-center gap-3 pr-2">
+                                <div className="bg-neutral-100 p-2.5 rounded-lg text-neutral-500">
+                                    <File className="h-5 w-5" />
+                                </div>
+                                <div className="flex-1 overflow-hidden">
+                                    <p className="text-sm font-medium truncate">{message.content.split('/').pop()}</p>
+                                    <p className="text-[10px] text-neutral-400">Document</p>
+                                </div>
+                                <button onClick={handleDownload} className="text-neutral-400 hover:text-neutral-900 p-1">
+                                    <Download className="h-4 w-4" />
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Text Copy Action */}
+                        {message.type === 'text' && (
+                            <div className={cn(
+                                "absolute top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity",
+                                isMe ? "-left-8" : "-right-8"
+                            )}>
+                                <button onClick={handleCopy} className="text-neutral-300 hover:text-neutral-500 p-1">
                                     {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                                 </button>
                             </div>
-                            <pre className="p-4 font-mono text-xs text-slate-300 overflow-x-auto">
-                                <code>{message.content}</code>
-                            </pre>
-                        </div>
-                    )}
+                        )}
 
-                    {/* Image Content */}
-                    {message.type === 'image' && (
-                        <div className="relative">
-                            <img src={message.content} alt="Shared" className="rounded-xl max-h-[400px] w-auto object-cover" />
-                            <button
-                                onClick={handleDownload}
-                                className="absolute bottom-2 right-2 bg-black/50 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
-                                title="Download"
-                            >
-                                <Download className="h-4 w-4" />
-                            </button>
-                        </div>
-                    )}
+                    </div>
 
-                    {/* File Content */}
-                    {message.type === 'file' && (
-                        <div className="flex items-center gap-3 pr-2">
-                            <div className="bg-neutral-100 p-2.5 rounded-lg text-neutral-500">
-                                <File className="h-5 w-5" />
-                            </div>
-                            <div className="flex-1 overflow-hidden">
-                                <p className="text-sm font-medium truncate">{message.content.split('/').pop()}</p>
-                                <p className="text-[10px] text-neutral-400">Document</p>
-                            </div>
-                            <button onClick={handleDownload} className="text-neutral-400 hover:text-neutral-900 p-1">
-                                <Download className="h-4 w-4" />
-                            </button>
-                        </div>
-                    )}
-
-                    {/* Text Copy Action (Hover only, outside bubble for cleaner look? Or subtle inside?) */}
-                    {/* Let's put it absolute side for text messages like Linear/Slack */}
-                    {message.type === 'text' && (
-                        <div className={cn(
-                            "absolute top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity",
-                            isMe ? "-left-8" : "-right-8"
-                        )}>
-                            <button onClick={handleCopy} className="text-neutral-300 hover:text-neutral-500 p-1">
-                                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                            </button>
+                    {/* Ring for Others */}
+                    {!isMe && (
+                        <div title="Expires in 5 minutes" className="mb-1 text-neutral-400 shrink-0">
+                            <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
                         </div>
                     )}
 
                 </div>
             </div>
-
-            {/* Ring for Others */}
-            {!isMe && (
-                <div title="Expires in 5 minutes" className="mb-1 text-neutral-400">
-                    <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
-                </div>
-            )}
 
         </div>
     )
