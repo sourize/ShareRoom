@@ -81,8 +81,8 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
                 {/* Design choice: For 'Me', ring on Left. For 'Others', ring on Right. */}
 
                 {isMe && (
-                    <div title="Expires in 5 minutes" className="opacity-40 mb-1">
-                        <ProgressRing radius={5} stroke={2} progress={timeLeftPercent} />
+                    <div title="Expires in 5 minutes" className="mb-1 text-neutral-400">
+                        <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
                     </div>
                 )}
 
@@ -163,8 +163,8 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
 
             {/* Ring for Others */}
             {!isMe && (
-                <div title="Expires in 5 minutes" className="opacity-40 mb-1">
-                    <ProgressRing radius={8} stroke={2} progress={timeLeftPercent} />
+                <div title="Expires in 5 minutes" className="mb-1 text-neutral-400">
+                    <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
                 </div>
             )}
 
