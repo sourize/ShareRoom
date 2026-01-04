@@ -119,7 +119,7 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
                                 <img src={message.content} alt="Shared" className="rounded-xl max-h-[400px] w-auto object-cover" />
                                 <button
                                     onClick={handleDownload}
-                                    className="absolute bottom-2 right-2 bg-black/50 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/70"
+                                    className="absolute bottom-2 right-2 z-10 bg-black/50 text-white p-1.5 rounded-lg transition-colors hover:bg-black/70"
                                     title="Download"
                                 >
                                     <Download className="h-4 w-4" />
