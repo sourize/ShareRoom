@@ -19,8 +19,11 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Share Room",
-  description: "Instant, ephemeral sharing. No accounts. No clutter.",
+  title: "ShareRoom",
+  description: "Share code, images, and files in real-time.",
+  icons: {
+    icon: "/share.svg",
+  },
 };
 
 export const viewport = {
