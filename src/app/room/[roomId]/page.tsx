@@ -19,12 +19,18 @@ export default function RoomPage() {
 
     React.useEffect(() => {
         setIsClient(true)
+        console.log("RoomPage mounted. Window:", typeof window)
+        // Log state after mount (initial values)
+        console.log("Initial State:", { roomId, username, isClient: true })
+
         if (typeof window !== 'undefined') {
             const storedName = sessionStorage.getItem("share-room-username")
+            console.log("Stored name:", storedName)
             if (!storedName) {
                 const anon = `User-${Math.floor(Math.random() * 1000)}`
                 sessionStorage.setItem("share-room-username", anon)
                 setUsername(anon)
+                console.log("Generated name:", anon)
             } else {
                 setUsername(storedName)
             }
