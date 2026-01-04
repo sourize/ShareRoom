@@ -1,128 +1,36 @@
-# ShareRoom
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-> Share instantly. No accounts. No limits.
+## Getting Started
 
-A modern, real-time file and text sharing platform with temporary rooms and auto-expiring content.
-
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white)
-
-## Features
-
-- 🚀 **Instant Rooms** - Generate a 6-character code and start sharing
-- ⏱️ **Auto-Expiring** - All messages and files auto-delete after 2 minutes
-- 📁 **File Sharing** - Share images, videos, and documents
-- 👥 **Real-time** - See who's online and receive messages instantly
-- 🎨 **Glassmorphism UI** - Modern, dark, glassy design
-- 📱 **Responsive** - Works on desktop and mobile
-
-## Tech Stack
-
-- **Frontend**: React + Vite
-- **Styling**: Vanilla CSS with CSS Variables
-- **Backend**: Supabase (PostgreSQL + Realtime + Storage)
-- **Animations**: Framer Motion + CSS Animations
-
-## Quick Start
-
-### 1. Clone and Install
-
-```bash
-git clone https://github.com/yourusername/ShareRoom.git
-cd ShareRoom
-npm install
-```
-
-### 2. Set Up Supabase
-
-1. Create a free account at [supabase.com](https://supabase.com)
-2. Create a new project
-3. Go to **SQL Editor** and run the schema from `supabase/schema.sql`
-4. Go to **Storage** and create a bucket called `shareroom-files` (make it public)
-5. Copy your project URL and anon key from **Settings > API**
-
-### 3. Configure Environment
-
-Create a `.env` file:
-
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
-
-### 4. Run Development Server
+First, run the development server:
 
 ```bash
 npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173)
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Deployment
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-### Vercel (Recommended)
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-1. Push to GitHub
-2. Import to [Vercel](https://vercel.com)
-3. Add environment variables in Vercel dashboard
-4. Deploy!
+## Learn More
 
-### Netlify
+To learn more about Next.js, take a look at the following resources:
 
-1. Push to GitHub
-2. Import to [Netlify](https://netlify.com)
-3. Add environment variables
-4. Deploy!
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-## Supabase Setup Details
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-### Database Schema
+## Deploy on Vercel
 
-Run `supabase/schema.sql` in your Supabase SQL Editor. This creates:
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-- `rooms` table - Stores room codes
-- `messages` table - Stores messages with 2-minute expiry
-- RLS policies for public access
-- Realtime enabled for messages
-
-### Storage Bucket
-
-Create a bucket called `shareroom-files`:
-1. Go to Storage in Supabase dashboard
-2. Create new bucket: `shareroom-files`
-3. Make it **public** (for file downloads)
-
-### Auto-Deletion (Optional)
-
-For server-side cleanup of expired messages, enable the `pg_cron` extension:
-
-1. Go to Database > Extensions
-2. Enable `pg_cron`
-3. Run this SQL to schedule cleanup every minute:
-
-```sql
-SELECT cron.schedule('cleanup-expired', '* * * * *', 'SELECT cleanup_expired_messages()');
-```
-
-## Project Structure
-
-```
-ShareRoom/
-├── src/
-│   ├── components/
-│   │   ├── common/        # Reusable components
-│   │   ├── home/          # Homepage components
-│   │   └── room/          # Chat room components
-│   ├── pages/             # Page components
-│   ├── lib/               # Supabase client
-│   ├── services/          # API services
-│   └── utils/             # Helper functions
-├── supabase/
-│   └── schema.sql         # Database schema
-└── .env.example           # Environment template
-```
-
-## License
-
-MIT
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
