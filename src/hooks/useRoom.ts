@@ -182,5 +182,5 @@ export function useRoom(roomId: string, username: string) {
         supabase.from('rooms').insert({ id: roomId }).then(() => { })
     }, [roomId])
 
-    return { messages, participants, sendMessage, uploadFile }
+    return { messages, participants, sendMessage, uploadFile, error }
 }
