@@ -25,16 +25,16 @@ export function RoomHeader({ roomId, participantCount = 1, onViewParticipants }:
 
                 {/* Left: Product Name (Muted) + Room Context */}
                 <div className="flex items-center gap-4">
-                    <Link href="/" className="font-serif text-sm font-medium text-neutral-400 hover:text-neutral-600 transition-colors hidden sm:block">
+                    <Link href="/" className="font-serif text-base sm:text-lg font-medium text-neutral-400 hover:text-neutral-600 transition-colors hidden sm:block">
                         ShareRoom
                     </Link>
 
                     <div className="h-4 w-px bg-neutral-200 hidden sm:block" />
 
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 px-2 py-1 bg-neutral-50 rounded-md border border-neutral-100 text-neutral-600 group">
-                            <Hash className="h-3 w-3 text-neutral-400" />
-                            <span className="font-mono text-xs font-medium tracking-wide">
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-50 rounded-md border border-neutral-100 text-neutral-600 group">
+                            <Hash className="h-3.5 w-3.5 text-neutral-400" />
+                            <span className="font-mono text-sm font-medium tracking-wide">
                                 {roomId}
                             </span>
                             <button

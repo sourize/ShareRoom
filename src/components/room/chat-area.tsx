@@ -146,7 +146,7 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
                         {/* Text Copy Action */}
                         {message.type === 'text' && (
                             <div className={cn(
-                                "absolute top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity",
+                                "absolute top-1/2 -translate-y-1/2 transition-opacity",
                                 isMe ? "-left-8" : "-right-8"
                             )}>
                                 <button onClick={handleCopy} className="text-neutral-300 hover:text-neutral-500 p-1">

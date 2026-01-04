@@ -140,15 +140,6 @@ export function MessageInput({ onSendMessage, onUploadFile, username = "Me" }: M
                         <div className="flex items-center gap-1">
                             <button
                                 type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="p-2 text-neutral-400 hover:text-neutral-900 transition-colors rounded-md hover:bg-neutral-100"
-                                title="Upload Image"
-                                disabled={isSending}
-                            >
-                                <ImageIcon className="h-4.5 w-4.5" />
-                            </button>
-                            <button
-                                type="button"
                                 onClick={() => setIsCodeMode(!isCodeMode)}
                                 className={cn(
                                     "p-2 transition-colors rounded-md hover:bg-neutral-100",
