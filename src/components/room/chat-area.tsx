@@ -78,7 +78,7 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
                 {/* Inner wrapper to keep Ring and Bubble glued together */}
                 <div className={cn("flex items-end gap-2 max-w-[90%] sm:max-w-[75%]", isMe ? "justify-end" : "justify-start")}>
 
-                    {isMe && (
+                    {!isMe && (
                         <div title="Expires in 5 minutes" className="mb-1 text-neutral-400 shrink-0">
                             <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
                         </div>
@@ -157,8 +157,7 @@ function MessageBlock({ message, isGrouped }: { message: Message, isGrouped: boo
 
                     </div>
 
-                    {/* Ring for Others */}
-                    {!isMe && (
+                    {isMe && (
                         <div title="Expires in 5 minutes" className="mb-1 text-neutral-400 shrink-0">
                             <ProgressRing radius={9} stroke={2.5} progress={timeLeftPercent} />
                         </div>
