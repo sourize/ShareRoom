@@ -53,10 +53,10 @@ export function RoomHeader({ roomId, participantCount = 1, onViewParticipants }:
                     variant="ghost"
                     size="sm"
                     onClick={onViewParticipants}
-                    className="text-neutral-500 hover:text-neutral-900 h-8 gap-2 px-2"
+                    className="text-neutral-500 hover:text-neutral-900 h-9 gap-2 px-3"
                 >
-                    <Users className="h-4 w-4" />
-                    <span className="text-xs font-medium">{participantCount}</span>
+                    <Users className="h-5 w-5" />
+                    <span className="text-sm font-medium">{participantCount}</span>
                 </Button>
             </div>
         </header>
