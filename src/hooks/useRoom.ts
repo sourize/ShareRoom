@@ -7,6 +7,7 @@ import type { Message } from "@/components/room/chat-area"
 export function useRoom(roomId: string, username: string) {
     const [messages, setMessages] = useState<Message[]>([])
     const [participants, setParticipants] = useState<string[]>([])
+    const [error, setError] = useState<string | null>(null)
 
     // Load initial messages
     useEffect(() => {
@@ -19,6 +20,11 @@ export function useRoom(roomId: string, username: string) {
                 .eq('room_id', roomId)
                 .gt('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())
                 .order('created_at', { ascending: true })
+
+            if (error) {
+                console.error("Error fetching messages:", error)
+                setError(error.message)
+            }
 
             if (data) {
                 const mapped: Message[] = data.map((msg: any) => ({
@@ -65,15 +71,6 @@ export function useRoom(roomId: string, username: string) {
                     setMessages((prev) => {
                         // Deduplicate: Check if message ID triggers exist
                         if (prev.some(m => m.id === newMsg.id)) return prev
-
-                        const mappedMsg: Message = {
-                            id: newMsg.id,
-                            sender: newMsg.sender,
-                            content: newMsg.content,
-                            type: newMsg.type,
-                            timestamp: new Date(newMsg.created_at),
-                            isMe: newMsg.sender === username
-                        }
                         return [...prev, mappedMsg]
                     })
                 }
@@ -93,6 +90,9 @@ export function useRoom(roomId: string, username: string) {
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
                     await channel.track({ user: username, joined_at: new Date() })
+                    setError(null) // Clear error on success
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                    setError(`Realtime connection failed: ${status}`)
                 }
             })
 
@@ -137,6 +137,7 @@ export function useRoom(roomId: string, username: string) {
 
         if (error) {
             console.error("Failed to send:", error)
+            setError(error.message)
             setMessages(prev => prev.filter(msg => msg.id !== messageId))
         }
     }

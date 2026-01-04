@@ -31,7 +31,7 @@ export default function RoomPage() {
         }
     }, [router, roomId])
 
-    const { messages, participants, sendMessage, uploadFile } = useRoom(roomId, username)
+    const { messages, participants, sendMessage, uploadFile, error } = useRoom(roomId, username)
 
     if (!isClient || !username) {
         return (
@@ -48,6 +48,11 @@ export default function RoomPage() {
                 participantCount={participants.length || 1}
                 onViewParticipants={() => setIsParticipantsOpen(true)}
             />
+            {error && (
+                <div className="bg-red-50 text-red-600 px-4 py-2 text-sm text-center border-b border-red-100 flex items-center justify-center gap-2">
+                    <span className="font-semibold">Connection Error:</span> {error}
+                </div>
+            )}
             <ChatArea messages={messages} />
             <MessageInput onSendMessage={sendMessage} onUploadFile={uploadFile} username={username} />
 

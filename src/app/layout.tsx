@@ -32,6 +32,7 @@ export const viewport = {
   maximumScale: 1,
   userScalable: false, // Prevent zooming inputs
   interactiveWidget: 'resizes-content', // Important for sticky inputs
+  viewportFit: 'cover',
 }
 
 
