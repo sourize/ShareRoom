@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
+import { ClipIcon, CloseIcon, CodeIcon, SendIcon } from "@/components/icons"
 import { looksLikeCode } from "@/lib/highlight"
 import type { Note } from "@/lib/note"
 import { fileSize, MAX_FILE, MAX_TEXT } from "@/lib/room"
@@ -87,30 +88,30 @@ export function Composer({ disabled, send }: { disabled: boolean; send: Send }) 
         } else if (!text && looksLikeCode(e.clipboardData.getData("text"))) setCode(true)
     }
 
+    const canSend = !disabled && (!!text.trim() || files.length > 0)
     return (
-        <form onSubmit={submit} className="on-paper sheet relative has-[textarea:focus-visible]:outline-2 outline-print lg:mr-10 lg:mb-8 lg:ml-1">
-            {dragging && <div className="absolute inset-0 z-10 grid place-items-center bg-print text-xl font-extrabold text-white">Let go to add it</div>}
+        <form onSubmit={submit} className="card relative rounded-[22px]! has-[textarea:focus-visible]:border-[#b9b2f5]">
+            {dragging && <div className="absolute inset-0 z-10 grid place-items-center rounded-[21px] bg-brand text-lg font-semibold text-white">Drop it here</div>}
             {files.length > 0 && (
                 <ul className="flex flex-wrap gap-2 px-3 pt-3">
                     {files.map((f, i) => (
-                        <li key={i} className="flex max-w-full items-center gap-2 bg-print pl-3 text-white">
-                            <span className="truncate">{f.name}</span> <span className="shrink-0">{fileSize(f.size)}</span>
-                            <button type="button" className="size-10 shrink-0 -outline-offset-3" aria-label={`Remove ${f.name}`} onClick={() => setFiles((old) => old.filter((_, j) => j !== i))}>✕</button>
+                        <li key={i} className="flex max-w-full items-center gap-2 rounded-xl bg-tint pl-3">
+                            <span className="truncate font-medium">{f.name}</span> <span className="shrink-0 text-sm text-soft">{fileSize(f.size)}</span>
+                            <button type="button" className="btn-icon size-10!" aria-label={`Remove ${f.name}`} onClick={() => setFiles((old) => old.filter((_, j) => j !== i))}><CloseIcon size={16} /></button>
                         </li>
                     ))}
                 </ul>
             )}
-            <p role="alert" className="px-4 pt-3 font-semibold empty:hidden">{error}</p>
-            <textarea ref={box} value={text} rows={1} maxLength={MAX_TEXT} disabled={disabled} aria-label={code ? "Write code" : "Write a note"}
-                placeholder={code ? "Paste or type code" : "Write a note"} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste}
-                spellCheck={!code} autoCapitalize={code ? "none" : undefined} autoCorrect={code ? "off" : undefined}
-                className={`block field-sizing-content max-h-[38dvh] min-h-13 w-full resize-none bg-transparent px-4 pt-4 pb-2 text-base leading-snug outline-none placeholder:text-[#4a2e40] ${code ? "font-mono" : ""}`} />
-            <div className="flex items-center gap-1 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-2">
-                <button type="button" className={`btn px-3 ${code ? "btn-solid" : ""}`} aria-pressed={code} onClick={() => { setCode(!code); box.current?.focus() }}>Code</button>
-                <button type="button" className="btn px-3" onClick={() => picker.current!.click()}>Add a file</button>
+            <p role="alert" className="px-4 pt-3 font-medium text-late empty:hidden">{error}</p>
+            <div className="flex items-end gap-0.5 p-1.5">
+                <button type="button" className="btn-icon" aria-label="Code" title="Send as code" aria-pressed={code} onClick={() => { setCode(!code); box.current?.focus() }}><CodeIcon /></button>
+                <button type="button" className="btn-icon" aria-label="Add a file" title="Add a file" onClick={() => picker.current!.click()}><ClipIcon /></button>
                 <input ref={picker} type="file" multiple hidden onChange={(e) => { add(e.target.files!); e.target.value = "" }} />
-                <span className="ml-auto hidden pt-1 pr-2 text-sm text-[#4a2e40] sm:inline">{code ? "Ctrl + Enter to send" : ""}</span>
-                <button className="btn btn-solid ml-auto px-6 sm:ml-0" disabled={disabled || (!text.trim() && !files.length)}>Send</button>
+                <textarea ref={box} value={text} rows={1} maxLength={MAX_TEXT} disabled={disabled} aria-label={code ? "Write code" : "Write a message"}
+                    placeholder={code ? "Paste or type code…" : "Write a message…"} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste}
+                    spellCheck={!code} autoCapitalize={code ? "none" : undefined} autoCorrect={code ? "off" : undefined}
+                    className={`field-sizing-content max-h-[38dvh] min-h-11 min-w-0 grow resize-none bg-transparent px-2 py-2.5 text-base leading-snug outline-none placeholder:text-[#6d6c83] ${code ? "font-mono" : ""}`} />
+                <button className="btn btn-main size-11 shrink-0 p-0!" aria-label="Send" title={code ? "Send (Ctrl + Enter)" : "Send (Enter)"} disabled={!canSend}><SendIcon /></button>
             </div>
         </form>
     )

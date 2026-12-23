@@ -1,13 +1,15 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useRoom } from "@/hooks/useRoom"
-import { clock } from "@/lib/room"
+import { NoRoom } from "@/components/no-room"
 import { setLight, Wall } from "@/components/wall"
+import { useRoom } from "@/hooks/useRoom"
 import { Composer } from "./composer"
-import { Dark } from "./dark"
-import { Details } from "./details"
+import { Dialog } from "./dialog"
+import { Invite } from "./invite"
 import { NoteView } from "./note"
+import { People } from "./people"
+import { TopBar } from "./top-bar"
 
 export function Room({ code }: { code: string }) {
     const room = useRoom(code)
@@ -16,12 +18,13 @@ export function Room({ code }: { code: string }) {
     const [below, setBelow] = useState(false)
     const list = useRef<HTMLDivElement>(null)
     const atEnd = useRef(true)
-    const dialog = useRef<HTMLDialogElement>(null)
-    const open = status === "open"
+    const invite = useRef<HTMLDialogElement>(null)
+    const crowd = useRef<HTMLDialogElement>(null)
+    const open = status === "open" && !!times
     const left = times ? times.ends - now : 0
 
     useLayoutEffect(() => {
-        if (!open || !times) return
+        if (!open) return
         const tick = () => {
             const now = Date.now()
             setNow(now)
@@ -32,7 +35,7 @@ export function Room({ code }: { code: string }) {
         return () => clearInterval(timer)
     }, [open, times])
 
-    // Follow new notes, unless you have scrolled up to read.
+    // Follow new messages, unless you have scrolled up to read.
     const lastNote = notes.at(-1)
     const lastId = lastNote?.id
     const lastIsMine = lastNote?.from === me.from
@@ -49,72 +52,59 @@ export function Room({ code }: { code: string }) {
         if (atEnd.current) setBelow(false)
     }
 
-    if (status === "ended") return <Dark title="The light is gone. So is the room." text="Its notes and files are deleted, for everyone who was in it." />
-    if (status === "missing") return <Dark title="No room behind this door." text="It has ended, or the code is off by a letter. Either way there is nothing left to read." />
+    if (status === "ended") return <NoRoom title="This room is closed" text="Everything in it has been deleted, for everyone." />
+    if (status === "missing") return <NoRoom title="We can’t find that room" text="It may have closed already, or the code has a typo." />
     if (status === "unreachable") return (
-        <main className="grid min-h-svh place-content-center gap-5 px-5">
+        <main className="grid min-h-svh place-content-center justify-items-center gap-4 px-5 text-center">
             <Wall />
-            <h1 className="max-w-xl text-5xl leading-[0.95] font-extrabold tracking-[-0.04em]">The door is stuck.</h1>
-            <p className="max-w-md text-lg leading-snug">ShareRoom did not answer. Check your connection, then try again.</p>
-            <button className="btn btn-solid justify-self-start" onClick={room.retry}>Try again</button>
+            <h1 className="text-4xl font-extrabold tracking-tight">Can’t connect</h1>
+            <p className="max-w-md text-lg leading-snug text-soft">ShareRoom did not answer. Check your internet, then try again.</p>
+            <button className="btn btn-main" onClick={room.retry}>Try again</button>
         </main>
     )
 
     const minutes = Math.ceil(left / 60_000)
-    const details = <Details code={code} room={room} />
+    const alone = people.length < 2
 
     return (
-        <div className="mx-auto grid h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-1 lg:gap-12 lg:px-8">
+        <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
             <Wall />
-            <p className="sr-only" role="status">{open && (minutes === 5 || minutes === 1) ? `${minutes} minute${minutes > 1 ? "s" : ""} left` : ""}</p>
-
-            <header className="flex items-end justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 lg:flex-col lg:items-stretch lg:justify-start lg:overflow-y-auto lg:px-0 lg:pt-8 lg:pb-8">
-                <div>
-                    <h1 className="sr-only">Room</h1>
-                    <div className="clock -ml-0.5 min-h-[0.85em] text-[3.4rem] lg:text-[7.2rem]" role="timer" aria-label="Time left">{times && clock(left)}</div>
-                    <p className="mt-1.5 font-semibold lg:mt-3">{times ? "of light left" : "Opening the door…"}</p>
-                </div>
-                <div className="hidden lg:mt-6 lg:block">{open && details}</div>
-                {open && (
-                    <button className="btn btn-solid lg:hidden" onClick={() => dialog.current!.showModal()}>
-                        {people.length > 1 ? `${people.length} here` : "Invite"}
-                    </button>
-                )}
-            </header>
+            <TopBar code={code} people={people} meId={me.from} left={left} share={times ? left / (times.ends - times.opened) : 1} ready={open}
+                onPeople={() => crowd.current!.showModal()} onInvite={() => invite.current!.showModal()} />
 
             <main className="flex min-h-0 flex-col">
-                <div ref={list} onScroll={onScroll} role="log" aria-label="Notes" tabIndex={0}
-                    className="flex min-h-0 grow flex-col gap-2 overflow-y-auto overscroll-contain px-4 pt-3 pb-5 -outline-offset-3 lg:pt-8 lg:pr-10 lg:pl-1">
-                    {open && !notes.length && (
-                        <div className="my-auto max-w-md">
-                            <p className="text-4xl leading-[0.98] font-extrabold tracking-[-0.035em] text-balance sm:text-5xl">
-                                {people.length > 1 ? "Everyone is here. Drop something in." : "It is just you in here."}
-                            </p>
-                            <p className="mt-4 text-lg leading-snug">
-                                {people.length > 1 ? "Type, paste a screenshot, or drag a file anywhere." : "Send someone the link. Or leave something for when they come."}
-                            </p>
-                        </div>
-                    )}
-                    <div className="mt-auto" />
-                    {notes.map((n, i) => <NoteView key={n.id} note={n} mine={n.from === me.from} named={notes[i - 1]?.from !== n.from} room={room} />)}
+                <h1 className="sr-only">Room</h1>
+                <p className="sr-only" role="status">{open && (minutes === 5 || minutes === 1) ? `${minutes} minute${minutes > 1 ? "s" : ""} left` : ""}</p>
+                <div ref={list} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0} className="min-h-0 grow overflow-y-auto overscroll-contain -outline-offset-3">
+                    <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-end gap-1.5 px-4 pt-5 pb-4">
+                        {!open && <p role="status" className="my-auto self-center text-lg text-soft">Opening the room…</p>}
+                        {open && !notes.length && (
+                            <div className="my-auto flex flex-col items-center text-center">
+                                <p className="text-2xl font-bold">{alone ? "You’re the first one here" : "Everyone’s here"}</p>
+                                <p className="mt-1.5 mb-5 max-w-sm leading-snug text-pretty text-soft">
+                                    {alone ? "Invite someone, or leave something for when they arrive." : "Say hello, paste a screenshot, or drop a file anywhere."}
+                                </p>
+                                {alone && <div className="card w-full max-w-72 p-5"><Invite code={code} /></div>}
+                            </div>
+                        )}
+                        {notes.map((n, i) => <NoteView key={n.id} note={n} mine={n.from === me.from} first={notes[i - 1]?.from !== n.from} room={room} />)}
+                    </div>
                 </div>
-                {below && (
-                    <button className="btn btn-solid relative z-10 mx-auto -mt-12 mb-1" onClick={() => list.current!.scrollTo({ top: list.current!.scrollHeight })}>
-                        New notes below
-                    </button>
-                )}
-                {!room.online && <p role="status" className="px-4 pb-2 font-semibold lg:px-1">You are offline. New notes will show when you are back.</p>}
-                <Composer disabled={!open} send={room.send} />
+                <div className="relative mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-5">
+                    {below && (
+                        <button className="btn btn-main absolute -top-14 left-1/2 -translate-x-1/2 shadow-lg" onClick={() => list.current!.scrollTo({ top: list.current!.scrollHeight })}>
+                            New messages
+                        </button>
+                    )}
+                    {!room.online && <p role="status" className="mb-2 rounded-xl bg-[#fff0e8] px-4 py-2 font-medium text-late">You are offline. New messages will show when you are back.</p>}
+                    <Composer disabled={!open} send={room.send} />
+                </div>
             </main>
 
-            {/* Tapping the backdrop closes it: the dialog's own box has no padding, so only the backdrop hits it directly. */}
-            <dialog ref={dialog} aria-label="Room details" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-                className="on-paper m-0 mt-auto w-full max-w-none bg-paper text-print lg:hidden">
-                <div className="px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                    {open && details}
-                    <button className="btn btn-line mt-6 w-full" onClick={() => dialog.current!.close()}>Back to the room</button>
-                </div>
-            </dialog>
+            {open && <>
+                <Dialog ref={invite} title="Invite people"><Invite code={code} /></Dialog>
+                <Dialog ref={crowd} title={`In this room (${Math.max(1, people.length)})`}><People room={room} closes={times.ends} /></Dialog>
+            </>}
         </div>
     )
 }

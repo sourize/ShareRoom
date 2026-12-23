@@ -12,7 +12,7 @@ async function open(page: Page, length = "15 min") {
     await page.goto("/")
     await page.getByText(length, { exact: true }).click()
     await page.getByRole("button", { name: "Open a room" }).click()
-    await expect(page.getByText("It is just you in here.")).toBeVisible()
+    await expect(page.getByText("You’re the first one here")).toBeVisible()
     return page.url()
 }
 /** The other person: on a phone when this run is the desktop one, and the other way round. */
@@ -27,11 +27,7 @@ async function say(page: Page, text: string) {
     await page.getByRole("button", { name: "Send" }).click()
 }
 const roomId = (page: Page) => page.evaluate(() => Object.keys(sessionStorage).find((k) => k.startsWith("owner:"))!.slice(6))
-/** The invite panel is beside the notes on a desktop and behind a button on a phone. */
-async function details(page: Page) {
-    const button = page.locator("header").getByRole("button", { name: /^Invite$|here$/ })
-    if (await button.isVisible()) await button.click()
-}
+const people = (page: Page) => page.getByRole("banner").getByRole("button", { name: /^\d+ here/ })
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
 test("two people share notes, code, a picture and a file, then the room is ended", async ({ page, browser }, info) => {
@@ -60,7 +56,7 @@ test("two people share notes, code, a picture and a file, then the room is ended
     expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(10)
     const [download] = await Promise.all([
         other.waitForEvent("download"),
-        other.getByRole("article").filter({ hasText: "data.bin" }).getByRole("button", { name: "Download" }).click(),
+        other.getByRole("article").filter({ hasText: "data.bin" }).getByRole("button", { name: /^Download/ }).click(),
     ])
     expect(download.suggestedFilename()).toBe("data.bin")
     expect([...readFileSync(await download.path())]).toEqual([0, 255, 7, 128])
@@ -68,20 +64,21 @@ test("two people share notes, code, a picture and a file, then the room is ended
     // A refresh keeps the notes and who said what.
     await page.reload()
     await expect(page.getByText("and hello back")).toBeVisible()
-    await expect(page.getByText("You", { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole("article").getByText("You", { exact: true }).first()).toBeVisible()
 
     const id = await roomId(page)
     expect(sql(`select count(*) from private.notes where room_id = '${id}'`)).toBe("5")
-    await details(page)
-    await page.getByText("End the room early").locator("visible=true").click()
-    await page.getByRole("button", { name: "Delete it" }).locator("visible=true").click()
-    for (const p of [page, other]) await expect(p.getByText("The light is gone. So is the room.")).toBeVisible()
+    await expect(people(other)).toHaveAccessibleName(/^2 here You, /)
+    await people(page).click()
+    await page.getByRole("button", { name: "Close the room now" }).click()
+    await page.getByRole("button", { name: "Delete it" }).click()
+    for (const p of [page, other]) await expect(p.getByText("This room is closed")).toBeVisible()
     expect(sql(`select count(*) from private.notes where room_id = '${id}'`)).toBe("0")
     expect(await other.getByText("hello from the first one").count()).toBe(0)
 
     await other.goto("/")
     await other.goto(link)
-    await expect(other.getByText("No room behind this door.")).toBeVisible()
+    await expect(other.getByText("We can’t find that room")).toBeVisible()
 })
 
 test("when the time is up, everyone is out and the server has nothing left", async ({ page, browser }, info) => {
@@ -92,10 +89,10 @@ test("when the time is up, everyone is out and the server has nothing left", asy
     sql(`update private.rooms set expires_at = now() + interval '9 seconds' where id = '${id}'`)
     const other = await guest(browser, link, info.project.name === "desktop")
     await expect(other.getByText("gone soon")).toBeVisible()
-    await expect(other.getByText("The light is gone. So is the room.")).toBeVisible({ timeout: 15_000 })
+    await expect(other.getByText("This room is closed")).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => sql(`select count(*) from private.rooms where id = '${id}'`)).toBe("0")
     await say(page, "too late")
-    await expect(page.getByText("The light is gone. So is the room.").or(page.getByText("This room has ended.")).first()).toBeVisible()
+    await expect(page.getByText("This room is closed").or(page.getByText("This room has closed.")).first()).toBeVisible()
 })
 
 test("nothing readable leaves the browser: not the code, the name, the note or the file", async ({ page }) => {
@@ -107,7 +104,7 @@ test("nothing readable leaves the browser: not the code, the name, the note or t
     await say(page, "a very secret note")
     await page.locator("input[type=file]").setInputFiles({ name: "secret.txt", mimeType: "text/plain", buffer: Buffer.from("secret file body") })
     await page.getByRole("button", { name: "Send" }).click()
-    await expect(page.getByRole("button", { name: "Download" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /^Download/ })).toBeVisible()
     await expect(page.getByText("Sending…")).toHaveCount(0)
     await expect.poll(() => sent.some((s) => s.includes("presence"))).toBe(true)
     const all = sent.join("\n")
@@ -129,7 +126,7 @@ test("notes and files cannot run scripts", async ({ page, browser }, info) => {
     await page.getByRole("button", { name: "Send" }).click()
     const log = other.getByRole("log")
     await expect(log.getByText(attack)).toHaveCount(2)
-    await expect(log.getByRole("button", { name: "Download" })).toBeVisible()
+    await expect(log.getByRole("button", { name: /^Download/ })).toBeVisible()
     await expect(log.locator("img, script, a")).toHaveCount(0)
     expect(ran).toEqual([])
     const csp = (await page.request.get("/room")).headers()["content-security-policy"]
@@ -169,29 +166,42 @@ test("joining by code, and codes that lead nowhere", async ({ page, browser }, i
     const code = (await open(page)).split("#")[1]
     const other = await (await browser.newContext(info.project.name === "desktop" ? devices["Pixel 7"] : {})).newPage()
     await other.goto("/")
-    await other.getByLabel("Got a code?").fill("nope")
-    await other.getByRole("button", { name: "Go in" }).click()
-    await expect(other.getByText("That is not a room code.")).toBeVisible()
-    await other.getByLabel("Got a code?").fill(code.toUpperCase().replaceAll("-", " "))
+    await other.getByLabel("Have a code?").fill("nope")
+    await other.getByRole("button", { name: "Join" }).click()
+    await expect(other.getByText("That code is not complete.")).toBeVisible()
+    await other.getByLabel("Have a code?").fill(code.toUpperCase().replaceAll("-", " "))
     await other.keyboard.press("Enter")
     await expect(other.getByRole("button", { name: "Add a file" })).toBeVisible()
     await say(other, "found it")
     await expect(page.getByText("found it")).toBeVisible()
 
     await other.goto("/room#0000-0000-0000")
-    await expect(other.getByText("No room behind this door.")).toBeVisible()
+    await expect(other.getByText("We can’t find that room")).toBeVisible()
     await other.goto("/room")
-    await expect(other.getByText("This link has no room in it.")).toBeVisible()
+    await expect(other.getByText("This link is not complete")).toBeVisible()
     await other.goto("/anything")
-    await expect(other.getByText("Nothing here.")).toBeVisible()
+    await expect(other.getByText("This page does not exist")).toBeVisible()
 })
 
 test("names: a new name reaches the other person", async ({ page, browser }, info) => {
     const other = await guest(browser, await open(page), info.project.name === "desktop")
-    await details(page)
-    const name = page.getByRole("textbox", { name: "Your name" }).locator("visible=true")
+    await people(page).click()
+    const name = page.getByRole("textbox", { name: "Your name" })
     await name.fill("Asha")
     await name.press("Enter")
-    await details(other)
-    await expect(other.getByText("Asha").locator("visible=true")).toBeVisible()
+    await expect(people(other)).toHaveAccessibleName("2 here You, Asha")
+    await people(other).click()
+    await expect(other.getByRole("dialog").getByText("Asha")).toBeVisible()
+    await other.keyboard.press("Escape")
+    await expect(other.getByRole("dialog")).toHaveCount(0)
+})
+
+test("a name given at the door is used, and the front page fits one screen", async ({ page, browser }, info) => {
+    await page.goto("/")
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
+    await page.getByLabel("Your name").fill("Ravi")
+    await page.getByRole("button", { name: "Open a room" }).click()
+    await expect(page.getByText("You’re the first one here")).toBeVisible()
+    const other = await guest(browser, page.url(), info.project.name === "desktop")
+    await expect(people(other)).toHaveAccessibleName("2 here You, Ravi")
 })

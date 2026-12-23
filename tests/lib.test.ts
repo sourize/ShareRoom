@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { deriveRoom, newCode, parseCode, seal, sealJson, unseal, unsealJson } from "../src/lib/crypto.ts"
-import { contrast, lightAt } from "../src/lib/light.ts"
+import { lightAt } from "../src/lib/light.ts"
 import { readPayload } from "../src/lib/note.ts"
 import { highlight, looksLikeCode } from "../src/lib/highlight.ts"
 
@@ -37,14 +38,24 @@ test("encryption: a full-size file survives the round trip and stays within the 
     assert.ok(Buffer.from(await unseal(key, "f", sealed)).equals(Buffer.from(file)))
 })
 
-test("light: text is readable at every moment, on the wall, in the sunlight and on paper", () => {
-    for (let t = 0; t <= 1; t += 0.0005) {
-        const { wall, beam, ink, onInk, paper } = lightAt(t)
-        assert.ok(contrast(ink, wall) >= 4.5, `wall at ${t}: ${contrast(ink, wall)}`)
-        assert.ok(contrast(ink, beam) >= 4.5, `beam at ${t}: ${contrast(ink, beam)}`)
-        assert.ok(contrast(ink, onInk) >= 7, `button at ${t}`)
-        assert.ok(contrast([12, 2, 8], paper) >= 7, `paper at ${t}: ${contrast([12, 2, 8], paper)}`)
-        assert.ok(contrast([74, 46, 64], paper) >= 4.5, `placeholder at ${t}`)
+function contrast(a: number[], b: number[]) {
+    const lum = (c: number[]) => {
+        const [r, g, bl] = c.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+    }
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+}
+
+test("light: text on the wall is readable at every moment, from morning to dusk", () => {
+    const css = readFileSync("src/app/globals.css", "utf8")
+    const colour = (name: string) => css.match(new RegExp(`--color-${name}: #(..)(..)(..);`))!.slice(1).map((h) => parseInt(h, 16))
+    for (let t = 0; t <= 1; t += 0.001) {
+        const { wall, beam } = lightAt(t)
+        for (const behind of [wall, beam]) {
+            assert.ok(contrast(colour("ink"), behind) >= 7, `ink at ${t}`)
+            assert.ok(contrast(colour("soft"), behind) >= 4.5, `soft text at ${t}: ${contrast(colour("soft"), behind)}`)
+        }
     }
 })
 

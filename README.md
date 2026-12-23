@@ -1,43 +1,42 @@
 # ShareRoom
 
-**Borrow a room until the light goes.**
+**Share code and files. Then they disappear.**
 
-A private room for passing code, files and notes. No account. Pick 5 minutes, 15 minutes or an hour. When the time is up, everything in it is deleted.
+A private room for code, files and messages. No account. Pick 5 minutes, 15 minutes or an hour. When the time is up, everything in it is deleted.
 
-The room shows its own time. It is a sunlit wall. A patch of window light crosses it, shadows get longer, the sun sets, and then it is dark and the room is gone.
-
-| Just opened | Almost out of time |
-| --- | --- |
-| ![The front page, in full daylight](docs/day.png) | ![A room at dusk, with two minutes left](docs/dusk.png) |
+![The front page: open a room, or join one with a code](docs/home.png)
+![A room with two people, a message and some code](docs/room.png)
 
 Home: [shareroom.sourish.me](https://shareroom.sourish.me)
 
 ## What it does
 
-- Opens a room in one click. Join by link, QR code, or a 12-character code you can read out loud.
-- Notes, code with colours, screenshots by paste, files by drag and drop.
-- Shows who is in the room. Names are made up for you, and you can change yours.
-- Works on a phone, with a keyboard, and with reduced motion. Text contrast is tested for every moment of the sunset.
-- Keeps your note if you go offline, and catches you up when you are back.
+- Everything starts on one screen. Open a room, or type a code to join one.
+- Join by link, QR code, or a 12-character code you can read out loud.
+- The bar at the top always shows the time left and who is here.
+- Messages, code with colours, screenshots by paste, files by drag and drop.
+- Sunlight in the background warms as the time runs out, and turns to dusk in the last minutes.
+- Works on a phone, with a keyboard, and with reduced motion. Text contrast is tested at every moment of the light.
+- Keeps your message if you go offline, and catches you up when you are back.
 
 ## How it stays private
 
 The link looks like `/room#k7m2-x9pq-41rd`. Browsers never send the part after `#` to a server.
 
 1. Your browser turns that code into two things: a room id and a key.
-2. Notes, names and files are encrypted with the key (AES-256-GCM) before they are sent.
+2. Messages, names and files are encrypted with the key (AES-256-GCM) before they are sent.
 3. The database gets the room id and scrambled bytes. It never gets the code or the key.
 
-**What the server can still see:** that a room exists, when it was opened, how many notes it has, how big they are, and how many people are connected. It keeps a salted hash of your IP address for one hour, to limit how many rooms one visitor can open.
+**What the server can still see:** that a room exists, when it was opened, how many messages it has, how big they are, and how many people are connected. It keeps a salted hash of your IP address for one hour, to limit how many rooms one visitor can open.
 
 **What this does not protect against:** anyone who has the link can read the room and copy things out of it. And like every web app, you trust the page you were served. If someone took over the site, they could serve a page that leaks keys.
 
 ## How it is deleted
 
 - A room, its notes and its files live in the same database. Deleting the room deletes all three together.
-- An ended room cannot be read, from the second it ends.
+- A closed room cannot be read, from the second it closes.
 - It is deleted when anyone touches the room service after that, or by a job that runs every minute.
-- The person who opened a room can end it early.
+- The person who opened a room can close it early.
 - Encrypted leftovers can stay in database backups or on disk for a while, as with any Postgres. Nothing on the server can open them.
 
 ## Limits
@@ -47,7 +46,7 @@ Checked in the database, not only in the page.
 | | |
 | --- | --- |
 | File size | 5 MB |
-| Room | 25 MB, 300 notes |
+| Room | 25 MB, 300 messages |
 | Rooms opened by one visitor | 30 an hour, 75 MB together |
 | Everything stored at once | 300 MB |
 
@@ -95,7 +94,7 @@ npm run build && npm run test:e2e   # two browsers in one room, phone and deskto
 2. In Vercel, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Both are public values. The build stops if either is missing.
 3. Deploy.
 
-Supabase pauses free projects that nobody uses. If the app says "The door is stuck", check that first.
+Supabase pauses free projects that nobody uses. If the app says "Can't connect", check that first.
 
 ## License
 

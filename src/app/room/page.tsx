@@ -1,7 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { Dark } from "@/components/room/dark"
+import { NoRoom } from "@/components/no-room"
 import { Room } from "@/components/room/room"
 import { Wall } from "@/components/wall"
 import { parseCode } from "@/lib/crypto"
@@ -15,5 +15,5 @@ export default function RoomPage() {
     const hash = useSyncExternalStore(onHash, () => location.hash, () => undefined)
     if (hash === undefined) return <Wall />
     const code = parseCode(hash)
-    return code ? <Room key={code} code={code} /> : <Dark title="This link has no room in it." text="Part of it may be missing. Ask for the whole link, or type the code." />
+    return code ? <Room key={code} code={code} /> : <NoRoom title="This link is not complete" text="Ask for the whole link again, or type the room code below." />
 }

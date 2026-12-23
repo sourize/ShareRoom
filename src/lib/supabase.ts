@@ -9,10 +9,10 @@ const MESSAGES = {
     file_too_big: "That file is over 5 MB.",
     note_too_big: "That note is too long.",
     room_full: "This room is full. It holds 25 MB and 300 notes.",
-    room_gone: "This room has ended.",
+    room_gone: "This room has closed.",
     service_full: "ShareRoom is full right now. Try again in a few minutes.",
     too_many_rooms: "You have opened a lot of rooms. Try again in an hour.",
-    visitor_full: "The rooms opened from this connection are holding too much. End one first.",
+    visitor_full: "The rooms opened from this connection are holding too much. Close one first.",
     unreachable: "Could not reach ShareRoom. Check your connection.",
 }
 

@@ -1,83 +1,72 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-epilogue), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --color-wall: var(--wall);
-  --color-ink: var(--ink);
-  --color-on-ink: var(--on-ink);
-  --color-paper: var(--paper);
-  --color-print: #0c0208;
-  --color-glass: #1c0f2e;
+  --color-ink: #17162a;
+  --color-soft: #55546b;
+  --color-line: #e4e3ef;
+  --color-brand: #4a37f0;
+  --color-brand-deep: #3a28d0;
+  --color-tint: #efedff;
+  --color-glass: #1b1932;
+  --color-late: #b4380b;
 }
 
-html {
-  background: var(--wall);
-  color: var(--ink);
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
+@layer base {
+  html {
+    background: var(--wall);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, a, label { touch-action: manipulation; }
+  button:not(:disabled), label { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  ::selection { background: #d8d2ff; }
+  dialog::backdrop { background: rgb(23 22 42 / 0.35); }
 }
-button, a, label, summary { touch-action: manipulation; }
-button:not(:disabled), label, summary { cursor: pointer; }
-@layer base { :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; } }
-::selection { background: var(--ink); color: var(--on-ink); }
 
 @layer components {
-/* The wall, and the patch of window light crossing it. lib/light.ts sets the variables. */
-.wall { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--wall); }
-.beam {
-  position: absolute; left: 50%; top: 50%;
-  width: max(58vw, 420px); height: max(86vh, 560px);
-  display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 14px;
-  filter: blur(2px);
-  transform:
-    translate(calc(-38% + var(--sun) * 26vw), calc(-46% - var(--sun) * 22vh))
-    skewY(calc(-10deg - var(--sun) * 12deg)) skewX(calc(6deg + var(--sun) * 10deg))
-    scale(calc(1 + var(--sun) * 0.5), calc(1 - var(--sun) * 0.5));
+  /* Window light on the wall. lib/light.ts sets the variables; it drifts and warms as the room's time passes. */
+  .wall { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--wall); }
+  .beam {
+    position: absolute; left: 50%; top: 50%; width: max(56vw, 440px); height: max(84vh, 560px);
+    display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 20px;
+    filter: blur(12px);
+    transform: translate(calc(-46% + var(--sun) * 22vw), calc(-52% - var(--sun) * 10vh)) skewY(calc(-9deg - var(--sun) * 9deg)) skewX(8deg);
+  }
+  .beam i { background: var(--beam); border-radius: 18px; }
+
+  .card { background: #fff; border-radius: 24px; border: 1px solid var(--color-line); box-shadow: 0 18px 50px -18px rgb(60 45 160 / 0.22); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.1rem;
+    border-radius: 14px; font-weight: 600; white-space: nowrap; transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn-main { background: var(--color-brand); color: #fff; }
+  .btn-main:hover:not(:disabled) { background: var(--color-brand-deep); }
+  .btn-main:disabled { background: #c9c4f7; color: #35315c; cursor: default; }
+  .btn-plain { background: #fff; border: 1px solid #cfcde0; }
+  .btn-plain:hover { background: var(--color-tint); border-color: #b9b2f5; }
+  .btn-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; color: var(--color-soft); flex-shrink: 0; transition: background-color 0.15s, color 0.15s; }
+  .btn-icon:hover, .btn-icon[aria-pressed="true"] { background: var(--color-tint); color: var(--color-brand); }
+
+  .field { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.95rem; font-size: 1rem; background: #fff; border: 1px solid #cfcde0; border-radius: 14px; }
+  .field::placeholder { color: #6d6c83; opacity: 1; }
+  .field:focus-visible { outline: 3px solid #d8d2ff; outline-offset: 0; border-color: var(--color-brand); }
+
+  .tok-keyword { color: #b9a8ff; }
+  .tok-string { color: #ffd68a; }
+  .tok-number { color: #8fe3c7; }
+  .tok-comment { color: #a3a0c2; font-style: italic; }
 }
-.beam i { background: var(--beam); }
-
-/* Paper on the wall. Its shadow grows as the sun drops, and goes when the sun does. */
-.sheet {
-  background: var(--paper); color: var(--color-print);
-  box-shadow: calc(3px + var(--sun) * 30px) calc(5px + var(--sun) * 12px) calc(2px + var(--sun) * 16px)
-    rgb(60 0 40 / calc(0.32 - var(--sun) * 0.24));
-}
-.sheet-code { background: var(--color-glass); color: #f6eefc; }
-
-.clock { font-weight: var(--weight); font-variant-numeric: tabular-nums; letter-spacing: -0.045em; line-height: 0.85; }
-
-.tok-keyword { color: #ff9dbb; }
-.tok-string { color: #ffe08a; }
-.tok-number { color: #9fe3d0; }
-.tok-comment { color: #b7a3cc; font-style: italic; }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  min-height: 2.75rem; padding: 0.35rem 1rem 0.2rem; font-weight: 650; white-space: nowrap;
-}
-.btn-solid { background: var(--ink); color: var(--on-ink); }
-.btn-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 86%, var(--on-ink)); }
-.btn-line { box-shadow: inset 0 0 0 2px currentColor; }
-.btn-line:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); box-shadow: none; }
-.btn:active:not(:disabled) { transform: translateY(1px); }
-.btn:disabled { cursor: default; }
-/* On paper the ink never flips, so buttons there keep the day colours. */
-.on-paper { --ink: #0c0208; --on-ink: #fff; }
-
-.field { background: var(--paper); color: var(--color-print); font-size: 1rem; min-height: 2.75rem; padding: 0.35rem 0.75rem 0.2rem; }
-.field::placeholder { color: #4a2e40; opacity: 1; }
-}
-
-dialog::backdrop { background: rgb(12 2 8 / 0.55); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .arrive { animation: arrive 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
-  @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
-  .lights-out { animation: lights-out 1.6s ease-out; }
-  @keyframes lights-out { from { background: #46246b; } }
-  .rise > * { animation: arrive 0.6s 0.7s both; }
+  .arrive { animation: arrive 0.22s ease-out; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+  dialog[open] { animation: arrive 0.18s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .beam { transform: translate(-30%, -50%) skewY(-14deg) skewX(8deg); }
+  .beam { transform: translate(-40%, -54%) skewY(-12deg) skewX(8deg); }
 }

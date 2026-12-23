@@ -1,5 +1,5 @@
-import { Dark } from "@/components/room/dark"
+import { NoRoom } from "@/components/no-room"
 
 export default function NotFound() {
-    return <Dark title="Nothing here." text="This page does not exist. You can still open a room." />
+    return <NoRoom title="This page does not exist" text="You can still open a room or join one here." />
 }

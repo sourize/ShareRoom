@@ -17,6 +17,7 @@ export const whoAmI = () => ({
     from: remember("me", () => crypto.randomUUID()),
     name: remember("name", () => NAMES[Math.floor(Math.random() * NAMES.length)]),
 })
+export const saveName = (name: string) => sessionStorage.setItem("name", name)
 export const ownerToken = (roomId: string) => sessionStorage.getItem(`owner:${roomId}`)
 
 /** Opens a new room and returns its code. */

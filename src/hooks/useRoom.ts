@@ -5,7 +5,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 import { deriveRoom, seal, sealJson, unseal, unsealJson, type RoomKey } from "@/lib/crypto"
 import { call, supabase } from "@/lib/supabase"
 import { readPayload, type Note, type Payload } from "@/lib/note"
-import { ownerToken, whoAmI } from "@/lib/room"
+import { ownerToken, saveName, whoAmI } from "@/lib/room"
 
 type Snapshot = { now: string; opened: string; ends: string; notes: { seq: number; id: string; body: string }[] }
 export type Status = "loading" | "open" | "ended" | "missing" | "unreachable"
@@ -182,7 +182,7 @@ export function useRoom(code: string) {
     }, [])
 
     const rename = useCallback(async (name: string) => {
-        sessionStorage.setItem("name", name)
+        saveName(name)
         myName.current = name
         setMe((m) => ({ ...m, name }))
         const r = room.current
