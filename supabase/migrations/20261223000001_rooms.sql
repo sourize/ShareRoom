@@ -127,6 +127,8 @@ begin
     raise exception 'room_full';
   end if;
   -- One visitor's rooms together hold 75 MB, so nobody can use up the whole service alone.
+  -- The lock makes that hold when they send to several rooms at once.
+  perform pg_advisory_xact_lock(hashtext(room.opener));
   if (select sum(bytes) from private.rooms where opener = room.opener) + size > 75 * 1024 * 1024 then
     raise exception 'visitor_full';
   end if;
