@@ -1,7 +1,9 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
-const nextConfig: NextConfig = {
-  /* config options here */
-};
+// Fail the build, so a deploy without its settings never replaces a working one.
+for (const name of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"])
+    if (!process.env[name]) throw new Error(`${name} is not set. See .env.example.`)
 
-export default nextConfig;
+const nextConfig: NextConfig = { poweredByHeader: false }
+
+export default nextConfig

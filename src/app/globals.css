@@ -1,27 +1,71 @@
 @import "tailwindcss";
 
-@theme {
-  --font-serif: var(--font-playfair);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains-mono);
-}
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-ink: #17162a;
+  --color-soft: #4a495f;
+  --color-line: #e4e3ef;
+  --color-brand: #4a37f0;
+  --color-brand-deep: #3a28d0;
+  --color-tint: #efedff;
+  --color-glass: #1b1932;
+  --color-late: #b4380b;
 }
 
+@layer base {
+  html {
+    background: var(--low);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, a, label { touch-action: manipulation; }
+  button:not(:disabled), label { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  ::selection { background: #d8d2ff; }
+  dialog::backdrop { background: rgb(23 22 42 / 0.35); }
+}
 
+@layer components {
+  /* lib/light.ts sets the colours and --gone, from 0 (morning) to 1 (dusk). */
+  .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(var(--high), var(--low) 72%); }
+  .sun {
+    position: absolute; left: calc(91% - var(--gone) * 14%); top: calc(11% + var(--gone) * 70%); width: clamp(110px, 13vw, 200px); aspect-ratio: 1; border-radius: 50%;
+    translate: -50% 0; background: var(--sun); box-shadow: 0 0 90px 50px color-mix(in srgb, var(--sun) 55%, transparent);
+  }
+  .hills { position: absolute; inset: auto 0 0; width: 100%; height: 27%; }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* The one width every part of the site shares. */
+  .page { width: 100%; max-width: 58rem; margin-inline: auto; padding-inline: 1rem; }
+  .bar { display: flex; align-items: center; height: 4rem; padding-inline: 0.875rem 0.625rem; border-radius: 22px; }
+
+  .card { background: #fff; border-radius: 22px; border: 1px solid var(--color-line); box-shadow: 0 12px 32px -16px rgb(40 34 100 / 0.25); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.1rem;
+    border-radius: 14px; font-weight: 600; white-space: nowrap; transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn-main { background: var(--color-brand); color: #fff; }
+  .btn-main:hover:not(:disabled) { background: var(--color-brand-deep); }
+  .btn-main:disabled { background: #c9c4f7; color: #35315c; cursor: default; }
+  .btn-plain { background: #fff; border: 1px solid #cfcde0; }
+  .btn-plain:hover { background: var(--color-tint); border-color: #b9b2f5; }
+  .btn-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; color: var(--color-soft); flex-shrink: 0; transition: background-color 0.15s, color 0.15s; }
+  .btn-icon:hover, .btn-icon[aria-pressed="true"] { background: var(--color-tint); color: var(--color-brand); }
+
+  .field { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.95rem; font-size: 1rem; background: #fff; border: 1px solid #cfcde0; border-radius: 14px; }
+  .field::placeholder { color: #6d6c83; opacity: 1; }
+  .field:focus-visible { outline: 3px solid #d8d2ff; outline-offset: 0; border-color: var(--color-brand); }
+
+  .tok-keyword { color: #b9a8ff; }
+  .tok-string { color: #ffd68a; }
+  .tok-number { color: #8fe3c7; }
+  .tok-comment { color: #a3a0c2; font-style: italic; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: arrive 0.22s ease-out; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+  dialog[open] { animation: arrive 0.18s ease-out; }
 }

@@ -1,92 +1,101 @@
-# ShareRoom 🚀
+# ShareRoom
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Next.js](https://img.shields.io/badge/Next.js-black?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-181818?style=flat&logo=supabase&logoColor=3ECF8E)](https://supabase.com/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vercel.com/)
+**Share code and files. Then they disappear.**
 
-**ShareRoom** is a real-time, ephemeral collaboration platform designed for developers and teams who need instant, disposable spaces to share code, files, and ideas. Built with performance and privacy in mind, rooms and messages automatically expire, ensuring your workspace remains clutter-free.
+A private room for code, files and messages. No account. Pick 5 minutes, 15 minutes or an hour. When the time is up, everything in it is deleted.
 
-👉 **Live Demo:** [shareroom.sourish.me](https://shareroom.sourish.me)
+![The front page: open a room, or join one with a code](docs/home.png)
+![A room with two people, a message and some code](docs/room.png)
 
----
+Home: [shareroom.sourish.me](https://shareroom.sourish.me)
 
-## ✨ Key Features
+## What it does
 
-- **⚡ Instant Rooms**: Create a secure, unique room in one click. No sign-up required (optional username).
-- **💬 Real-time Messaging**: Powered by Supabase Realtime for instant syncing across devices.
-- **⏳ Ephemeral by Design**: Messages auto-expire after 5 minutes, keeping the conversation fresh and private.
-- **💻 Syntax Highlighting**: Share code snippets with beautiful syntax highlighting for multiple languages.
-- **file sharing**: Seamlessly drag and drop images and documents.
-- **🎨 Modern UI**: A polished, responsive interface built with Tailwind CSS and Framer Motion.
-- **📱 Mobile Optimized**: Fully responsive design that works perfectly on phones and tablets.
+- Everything starts on one screen. Open a room, or type a code to join one.
+- Join by link, QR code, or a 12-character code you can read out loud.
+- The bar at the top always shows the time left and who is here.
+- Messages, code with colours, screenshots by paste, files by drag and drop.
+- The sun in the background goes down as the time runs out, and it is dusk in the last minutes.
+- Works on a phone, with a keyboard, and with reduced motion. Text contrast is tested at every moment of the light.
+- Keeps your message if you go offline, and catches you up when you are back.
 
----
+## How it stays private
 
-## 🛠️ Tech Stack
+The link looks like `/room#k7m2-x9pq-41rd`. Browsers never send the part after `#` to a server.
 
-- **Frontend**: [Next.js 15](https://nextjs.org/) (React framework), [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/), [Lucide React](https://lucide.dev/) (Icons)
-- **Backend / Realtime**: [Supabase](https://supabase.com/) (PostgreSQL, Realtime subscriptions)
-- **Deployment**: [Vercel](https://vercel.com/)
+1. Your browser turns that code into two things: a room id and a key.
+2. Messages, names and files are encrypted with the key (AES-256-GCM) before they are sent.
+3. The database gets the room id and scrambled bytes. It never gets the code or the key.
 
----
+**What the server can still see:** that a room exists, when it was opened, how many messages it has, how big they are, and how many people are connected. It keeps a salted hash of your IP address for one hour, to limit how many rooms one visitor can open.
 
-## 🚀 Getting Started
+**What this does not protect against:** anyone who has the link can read the room and copy things out of it. And like every web app, you trust the page you were served. If someone took over the site, they could serve a page that leaks keys.
 
-Follow these steps to run ShareRoom locally on your machine.
+## How it is deleted
 
-### Prerequisites
+- A room, its notes and its files live in the same database. Deleting the room deletes all three together.
+- A closed room cannot be read, from the second it closes.
+- It is deleted when anyone touches the room service after that, or by a job that runs every minute.
+- The person who opened a room can close it early.
+- Encrypted leftovers can stay in database backups or on disk for a while, as with any Postgres. Nothing on the server can open them.
 
-- Node.js 18+ installed
-- A Supabase account and project
+## Limits
 
-### Installation
+Checked in the database, not only in the page.
 
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/sourize/ShareRoom.git
-    cd ShareRoom
-    ```
+| | |
+| --- | --- |
+| File size | 5 MB |
+| Room | 25 MB, 300 messages |
+| Rooms opened by one visitor | 30 an hour, 75 MB together |
+| Everything stored at once | 300 MB |
 
-2.  **Install dependencies**
-    ```bash
-    npm install
-    # or
-    yarn install
-    ```
+## How it is built
 
-3.  **Configure Environment Variables**
-    Create a `.env.local` file in the root directory and add your Supabase credentials:
+```
+Browser                                     Supabase
+  code ─► room id + key
+  note ─► encrypt ─► add_note() ──────────► private.notes   (ciphertext only)
+                 └─► "changed" ───────────► Realtime ─► the others
+  the others ─► read_room() ◄─────────────► decrypt ─► screen
+```
 
-    ```env
-    NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-    ```
+- **Next.js, React, Tailwind** on Vercel. **Supabase** for Postgres and Realtime.
+- The tables are in a schema the API does not expose. Five SQL functions are the only way in. See [`supabase/migrations`](supabase/migrations).
+- Realtime only says "something changed". Notes always come from one function, so a dropped connection, a late arrival and a refresh all work the same way.
+- Files are stored in Postgres, not in a storage bucket. That is what makes one delete remove everything.
+- Each page has a strict Content Security Policy with a fresh script nonce. Notes are never put into the page as HTML. SVG and HTML files are download only.
 
-4.  **Run the development server**
-    ```bash
-    npm run dev
-    ```
+Three places to start reading: [`crypto.ts`](src/lib/crypto.ts), [`light.ts`](src/lib/light.ts), [`useRoom.ts`](src/hooks/useRoom.ts).
 
-    Open [http://localhost:3000](http://localhost:3000) with your browser to see the app.
+## Run it
 
----
+You need Node 24 and Docker.
 
-## 🤝 Contributing
+```bash
+npm install
+npx supabase start          # local Postgres and Realtime, with the migrations applied
+node tests/local-env.mjs    # writes .env.local for the local stack
+npm run dev
+```
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## Test it
 
-1.  Fork the Project
-2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4.  Push to the Branch (`git push origin feature/AmazingFeature`)
-5.  Open a Pull Request
+```bash
+npm run typecheck && npm run lint
+npm test                    # database rules on a real Postgres (in-process), encryption, contrast
+npx playwright install --only-shell chromium
+npm run build && npm run test:e2e   # two browsers in one room, phone and desktop
+```
 
----
+## Deploy it
 
-## 📄 License
+1. Create a Supabase project. Run both files in `supabase/migrations`, in order, in its SQL editor.
+2. In Vercel, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Both are public values. The build stops if either is missing.
+3. Deploy.
 
-Distributed under the MIT License. See `LICENSE` for more information.
+Supabase pauses free projects that nobody uses. If the app says "Can't connect", check that first.
+
+## License
+
+MIT

@@ -1,186 +1,205 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { supabase } from "@/lib/supabase"
-import type { Message } from "@/components/room/chat-area"
+import { useCallback, useEffect, useRef, useState } from "react"
+import type { RealtimeChannel } from "@supabase/supabase-js"
+import { deriveRoom, seal, sealJson, unseal, unsealJson, type RoomKey } from "@/lib/crypto"
+import { call, supabase } from "@/lib/supabase"
+import { readPayload, type Note, type Payload } from "@/lib/note"
+import { ownerToken, saveName, whoAmI } from "@/lib/room"
 
-export function useRoom(roomId: string, username: string) {
-    const [messages, setMessages] = useState<Message[]>([])
-    const [participants, setParticipants] = useState<string[]>([])
-    const [error, setError] = useState<string | null>(null)
+type Snapshot = { now: string; opened: string; ends: string; notes: { seq: number; id: string; body: string }[] }
+export type Status = "loading" | "open" | "ended" | "missing" | "unreachable"
+export type Person = { id: string; name: string }
 
-    // Load initial messages
+// Realtime only says "something changed". The notes themselves always come from read_room, so a missed
+// message, a dropped socket and a late arrival are all handled by the same call.
+export function useRoom(code: string) {
+    const [status, setStatus] = useState<Status>("loading")
+    const [times, setTimes] = useState<{ opened: number; ends: number } | null>(null)
+    const [notes, setNotes] = useState<Note[]>([])
+    const [people, setPeople] = useState<Person[]>([])
+    const [online, setOnline] = useState(true)
+    const [canEnd, setCanEnd] = useState(false)
+    const [me, setMe] = useState(whoAmI)
+    const [attempt, setAttempt] = useState(0)
+    const room = useRef<RoomKey & { channel: RealtimeChannel; sync: () => Promise<void> }>(undefined)
+    const myName = useRef(me.name)
+
     useEffect(() => {
-        if (!roomId || !username) return
+        let stopped = false
+        let live = false
+        let last = 0
+        let seen = false
+        let running: Promise<void> | null = null
+        let again = false
+        let timer: ReturnType<typeof setTimeout>
+        let ending: ReturnType<typeof setTimeout>
+        let channel: RealtimeChannel | undefined
 
-        const fetchMessages = async () => {
-            const { data, error } = await supabase
-                .from('messages')
-                .select('*')
-                .eq('room_id', roomId)
-                .gt('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())
-                .order('created_at', { ascending: true })
+        const finish = (how: Status) => {
+            stopped = true
+            clearTimeout(timer)
+            clearTimeout(ending)
+            if (channel) supabase.removeChannel(channel)
+            setNotes([])
+            setPeople([])
+            setStatus(how)
+        }
 
-            if (error) {
-                console.error("Error fetching messages:", error)
-                setError(error.message)
+        const pull = async ({ id, key }: RoomKey) => {
+            let snap: Snapshot | null
+            try {
+                snap = await call<Snapshot | null>("read_room", { p_room: id, p_after: last })
+            } catch {
+                if (stopped) return
+                setOnline(false)
+                if (!seen) setStatus("unreachable")
+                return
             }
+            if (stopped) return
+            if (!snap) return finish(seen ? "ended" : "missing")
+            setOnline(true)
 
-            if (data) {
-                const mapped: Message[] = data.map((msg: any) => ({
-                    id: msg.id,
-                    sender: msg.sender,
-                    content: msg.content,
-                    type: msg.type,
-                    timestamp: new Date(msg.created_at),
-                    isMe: msg.sender === username
-                }))
-                setMessages(mapped)
+            const fresh = (await Promise.all(snap.notes.map(async ({ id, seq, body }) => {
+                try {
+                    const note = readPayload(await unsealJson<unknown>(key, id, body))
+                    return note && { ...note, id, seq }
+                } catch {
+                    return null // not written with this room's key
+                }
+            }))).filter((n) => n !== null)
+            if (stopped) return
+            last = snap.notes.at(-1)?.seq ?? last
+            if (fresh.length) setNotes((old) => {
+                const mine = new Map(old.map((n) => [n.id, n]))
+                const ids = new Set(fresh.map((n) => n.id))
+                const all: Note[] = [...old.filter((n) => !ids.has(n.id)), ...fresh.map((n) => ({ ...n, blob: mine.get(n.id)?.blob }))]
+                return all.sort((a, b) => (a.seq ?? Infinity) - (b.seq ?? Infinity) || 0)
+            })
+            if (!seen) {
+                seen = true
+                const skew = Date.now() - Date.parse(snap.now) // this device's clock may be wrong
+                const ends = Date.parse(snap.ends) + skew
+                setTimes({ opened: Date.parse(snap.opened) + skew, ends })
+                setCanEnd(!!ownerToken(id))
+                setStatus("open")
+                // Ends on time even when offline. The last read also makes the server delete the room now, not at the next purge.
+                ending = setTimeout(() => {
+                    finish("ended")
+                    call("read_room", { p_room: id, p_after: last }).catch(() => {})
+                }, ends - Date.now() + 250)
             }
         }
 
-        fetchMessages()
+        const start = async () => {
+            const keys = await deriveRoom(code)
+            if (stopped) return
+            const sync = () => {
+                if (stopped) return Promise.resolve()
+                again = !!running
+                return (running ??= (async () => {
+                    do {
+                        again = false
+                        await pull(keys)
+                    } while (again && !stopped)
+                    running = null
+                })())
+            }
+            const tick = () => {
+                timer = setTimeout(() => void sync().finally(() => stopped || tick()), live ? 30_000 : 4_000)
+            }
+            await sync()
+            if (stopped) return
+            tick()
 
-        const channel = supabase.channel(`room:${roomId}`, {
-            config: {
-                presence: {
-                    key: username,
-                },
-            },
-        })
-
-        channel
-            .on(
-                'postgres_changes',
-                {
-                    event: 'INSERT',
-                    schema: 'public',
-                    table: 'messages',
-                    filter: `room_id=eq.${roomId}`
-                },
-                (payload) => {
-                    const newMsg = payload.new
-                    const mappedMsg: Message = {
-                        id: newMsg.id,
-                        sender: newMsg.sender,
-                        content: newMsg.content,
-                        type: newMsg.type,
-                        timestamp: new Date(newMsg.created_at),
-                        isMe: newMsg.sender === username
-                    }
-                    setMessages((prev) => {
-                        // Deduplicate: Check if message ID triggers exist
-                        if (prev.some(m => m.id === newMsg.id)) return prev
-                        return [...prev, mappedMsg]
-                    })
-                }
-            )
-            .on('presence', { event: 'sync' }, () => {
-                const state = channel.presenceState()
-                const users: string[] = []
-
-                for (const key in state) {
-                    // @ts-ignore
-                    state[key].forEach((payload: any) => {
-                        if (payload.user) users.push(payload.user)
-                    })
-                }
-                setParticipants(users)
-            })
-            .subscribe(async (status) => {
-                if (status === 'SUBSCRIBED') {
-                    await channel.track({ user: username, joined_at: new Date() })
-                    setError(null) // Clear error on success
-                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-                    setError(`Realtime connection failed: ${status}`)
-                }
-            })
+            channel = supabase.channel(`room:${keys.id}`, { config: { presence: { key: me.from } } })
+            room.current = { ...keys, channel, sync }
+            channel
+                .on("broadcast", { event: "changed" }, () => void sync())
+                .on("presence", { event: "sync" }, async () => {
+                    const here = Object.entries(channel!.presenceState<{ name: string }>())
+                    const named = await Promise.all(here.map(async ([id, [p]]) => ({
+                        id, name: await unsealJson<unknown>(keys.key, id, p.name).then((n) => String(n).slice(0, 24), () => "Someone"),
+                    })))
+                    if (!stopped) setPeople(named)
+                })
+                .subscribe(async (state) => {
+                    live = state === "SUBSCRIBED"
+                    if (!live || stopped) return
+                    void sync()
+                    await channel!.track({ name: await sealJson(keys.key, me.from, myName.current) })
+                })
+        }
+        const wake = () => { if (document.visibilityState === "visible") void room.current?.sync() }
+        const lost = () => setOnline(false)
+        window.addEventListener("online", wake)
+        window.addEventListener("offline", lost)
+        document.addEventListener("visibilitychange", wake)
+        void start()
 
         return () => {
-            supabase.removeChannel(channel)
+            stopped = true
+            room.current = undefined
+            clearTimeout(timer)
+            clearTimeout(ending)
+            if (channel) supabase.removeChannel(channel)
+            window.removeEventListener("online", wake)
+            window.removeEventListener("offline", lost)
+            document.removeEventListener("visibilitychange", wake)
         }
-    }, [roomId, username])
+    }, [code, me.from, attempt])
 
-    // Auto-prune expired messages every 1 second
-    useEffect(() => {
-        const interval = setInterval(() => {
-            const fiveMinutesAgo = Date.now() - 5 * 60 * 1000
-            setMessages(prev => prev.filter(msg => msg.timestamp.getTime() > fiveMinutesAgo))
-        }, 1000)
-
-        return () => clearInterval(interval)
+    const deliver = useCallback(async (note: Note) => {
+        const r = room.current
+        if (!r) return
+        const { id, blob, ...rest } = note
+        const payload: Payload = { from: rest.from, name: rest.name, kind: rest.kind, text: rest.text, file: rest.file }
+        setNotes((old) => old.some((n) => n.id === id) ? old.map((n) => n.id === id ? { ...n, error: undefined } : n) : [...old, note])
+        try {
+            await call("add_note", {
+                p_room: r.id, p_id: id,
+                p_body: await sealJson(r.key, id, payload),
+                p_file: blob ? await seal(r.key, `${id}:file`, new Uint8Array(await blob.arrayBuffer())) : null,
+            })
+            void r.channel.send({ type: "broadcast", event: "changed", payload: {} })
+            void r.sync()
+        } catch (e) {
+            setNotes((old) => old.map((n) => n.id === id ? { ...n, error: (e as Error).message } : n))
+        }
     }, [])
 
-    const sendMessage = async (content: string, type: 'text' | 'code') => {
-        // Generate stable ID for both optimistic and real message
-        const messageId = crypto.randomUUID()
+    const send = useCallback((note: Pick<Note, "kind" | "text" | "file" | "blob">) =>
+        deliver({ ...note, ...me, id: crypto.randomUUID() }), [deliver, me])
 
-        const optimisticMsg: Message = {
-            id: messageId,
-            sender: username,
-            content,
-            type,
-            timestamp: new Date(),
-            isMe: true
-        }
+    const discard = useCallback((id: string) => setNotes((old) => old.filter((n) => n.id !== id)), [])
 
-        setMessages(prev => [...prev, optimisticMsg])
+    const readFile = useCallback(async (note: Note): Promise<Uint8Array<ArrayBuffer>> => {
+        if (note.blob) return new Uint8Array(await note.blob.arrayBuffer())
+        const r = room.current!
+        const file = await call<string | null>("read_file", { p_room: r.id, p_id: note.id })
+        if (!file) throw new Error("This file is gone.")
+        return unseal(r.key, `${note.id}:file`, file)
+    }, [])
 
-        // Send with explicit ID
-        const { error } = await supabase.from('messages').insert({
-            id: messageId,
-            room_id: roomId,
-            content,
-            type,
-            sender: username
-        })
+    const rename = useCallback(async (name: string) => {
+        saveName(name)
+        myName.current = name
+        setMe((m) => ({ ...m, name }))
+        const r = room.current
+        if (r) await r.channel.track({ name: await sealJson(r.key, me.from, name) })
+    }, [me.from])
 
-        if (error) {
-            console.error("Failed to send:", error)
-            setError(error.message)
-            setMessages(prev => prev.filter(msg => msg.id !== messageId))
-        }
-    }
+    const end = useCallback(async () => {
+        const r = room.current!
+        await call("end_room", { p_room: r.id, p_owner: ownerToken(r.id) })
+        await r.channel.send({ type: "broadcast", event: "changed", payload: {} })
+        await r.sync()
+    }, [])
 
-    const uploadFile = async (file: File) => {
-        const fileExt = file.name.split('.').pop()
-        const fileName = `${Math.random()}.${fileExt}`
-        const filePath = `${roomId}/${fileName}`
+    const retry = useCallback(() => {
+        setStatus("loading")
+        setAttempt((n) => n + 1)
+    }, [])
 
-        const { error: uploadError } = await supabase.storage
-            .from('shareroom-files')
-            .upload(filePath, file)
-
-        if (uploadError) {
-            console.error(uploadError)
-            return
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-            .from('shareroom-files')
-            .getPublicUrl(filePath)
-
-        // Determine type
-        const type = file.type.startsWith('image/') ? 'image' : 'file'
-
-        // Send message with URL
-        await supabase.from('messages').insert({
-            room_id: roomId,
-            content: publicUrl, // or publicUrl for images, fileName for files? content usually is payload.
-            // For file, better to store JSON or just URL. Let's store URL.
-            // Ideally for file download we need name. Let's store "Name|URL" or just URL and let UI parse.
-            // Simpler: Just URL.
-            type,
-            sender: username
-        })
-    }
-
-    // Check room existence / create on join (idempotent)
-    useEffect(() => {
-        if (!roomId) return;
-        // Try to insert room, ignore conflict
-        supabase.from('rooms').insert({ id: roomId }).then(() => { })
-    }, [roomId])
-
-    return { messages, participants, sendMessage, uploadFile, error }
+    return { status, times, notes, people, online, canEnd, me, send, deliver, discard, readFile, rename, end, retry }
 }
