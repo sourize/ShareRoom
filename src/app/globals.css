@@ -1,27 +1,83 @@
 @import "tailwindcss";
 
-@theme {
-  --font-serif: var(--font-playfair);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains-mono);
-}
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-epilogue), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --color-wall: var(--wall);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-paper: var(--paper);
+  --color-print: #0c0208;
+  --color-glass: #1c0f2e;
 }
 
+html {
+  background: var(--wall);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+button, a, label, summary { touch-action: manipulation; }
+button:not(:disabled), label, summary { cursor: pointer; }
+@layer base { :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; } }
+::selection { background: var(--ink); color: var(--on-ink); }
 
+@layer components {
+/* The wall, and the patch of window light crossing it. lib/light.ts sets the variables. */
+.wall { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--wall); }
+.beam {
+  position: absolute; left: 50%; top: 50%;
+  width: max(58vw, 420px); height: max(86vh, 560px);
+  display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 14px;
+  filter: blur(2px);
+  transform:
+    translate(calc(-38% + var(--sun) * 26vw), calc(-46% - var(--sun) * 22vh))
+    skewY(calc(-10deg - var(--sun) * 12deg)) skewX(calc(6deg + var(--sun) * 10deg))
+    scale(calc(1 + var(--sun) * 0.5), calc(1 - var(--sun) * 0.5));
+}
+.beam i { background: var(--beam); }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Paper on the wall. Its shadow grows as the sun drops, and goes when the sun does. */
+.sheet {
+  background: var(--paper); color: var(--color-print);
+  box-shadow: calc(3px + var(--sun) * 30px) calc(5px + var(--sun) * 12px) calc(2px + var(--sun) * 16px)
+    rgb(60 0 40 / calc(0.32 - var(--sun) * 0.24));
+}
+.sheet-code { background: var(--color-glass); color: #f6eefc; }
+
+.clock { font-weight: var(--weight); font-variant-numeric: tabular-nums; letter-spacing: -0.045em; line-height: 0.85; }
+
+.tok-keyword { color: #ff9dbb; }
+.tok-string { color: #ffe08a; }
+.tok-number { color: #9fe3d0; }
+.tok-comment { color: #b7a3cc; font-style: italic; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.35rem 1rem 0.2rem; font-weight: 650; white-space: nowrap;
+}
+.btn-solid { background: var(--ink); color: var(--on-ink); }
+.btn-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 86%, var(--on-ink)); }
+.btn-line { box-shadow: inset 0 0 0 2px currentColor; }
+.btn-line:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { cursor: default; }
+/* On paper the ink never flips, so buttons there keep the day colours. */
+.on-paper { --ink: #0c0208; --on-ink: #fff; }
+
+.field { background: var(--paper); color: var(--color-print); font-size: 1rem; min-height: 2.75rem; padding: 0.35rem 0.75rem 0.2rem; }
+.field::placeholder { color: #4a2e40; opacity: 1; }
+}
+
+dialog::backdrop { background: rgb(12 2 8 / 0.55); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: arrive 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+  .lights-out { animation: lights-out 1.6s ease-out; }
+  @keyframes lights-out { from { background: #46246b; } }
+  .rise > * { animation: arrive 0.6s 0.7s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beam { transform: translate(-30%, -50%) skewY(-14deg) skewX(8deg); }
 }
