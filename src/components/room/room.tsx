@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { NoRoom } from "@/components/no-room"
-import { setLight, Wall } from "@/components/wall"
+import { setLight, Sky } from "@/components/sky"
 import { useRoom } from "@/hooks/useRoom"
 import { Composer } from "./composer"
 import { Dialog } from "./dialog"
@@ -18,6 +18,7 @@ export function Room({ code }: { code: string }) {
     const [below, setBelow] = useState(false)
     const list = useRef<HTMLDivElement>(null)
     const atEnd = useRef(true)
+    const seen = useRef<string>(undefined)
     const invite = useRef<HTMLDialogElement>(null)
     const crowd = useRef<HTMLDialogElement>(null)
     const open = status === "open" && !!times
@@ -42,9 +43,12 @@ export function Room({ code }: { code: string }) {
     useEffect(() => {
         const el = list.current
         if (!el || !lastId) return
-        if (atEnd.current || lastIsMine) el.scrollTo({ top: el.scrollHeight })
-        else setBelow(true)
-    }, [lastId, lastIsMine])
+        // A message can also land above your own newest one, when two people send at once.
+        const isNew = seen.current !== lastId
+        seen.current = lastId
+        if (atEnd.current || (isNew && lastIsMine)) el.scrollTo({ top: el.scrollHeight })
+        else if (isNew) setBelow(true)
+    }, [notes, lastId, lastIsMine])
 
     const onScroll = () => {
         const el = list.current!
@@ -56,7 +60,7 @@ export function Room({ code }: { code: string }) {
     if (status === "missing") return <NoRoom title="We can’t find that room" text="It may have closed already, or the code has a typo." />
     if (status === "unreachable") return (
         <main className="grid min-h-svh place-content-center justify-items-center gap-4 px-5 text-center">
-            <Wall />
+            <Sky />
             <h1 className="text-4xl font-extrabold tracking-tight">Can’t connect</h1>
             <p className="max-w-md text-lg leading-snug text-soft">ShareRoom did not answer. Check your internet, then try again.</p>
             <button className="btn btn-main" onClick={room.retry}>Try again</button>
@@ -68,15 +72,15 @@ export function Room({ code }: { code: string }) {
 
     return (
         <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
-            <Wall />
+            <Sky />
             <TopBar code={code} people={people} meId={me.from} left={left} share={times ? left / (times.ends - times.opened) : 1} ready={open}
                 onPeople={() => crowd.current!.showModal()} onInvite={() => invite.current!.showModal()} />
 
             <main className="flex min-h-0 flex-col">
                 <h1 className="sr-only">Room</h1>
                 <p className="sr-only" role="status">{open && (minutes === 5 || minutes === 1) ? `${minutes} minute${minutes > 1 ? "s" : ""} left` : ""}</p>
-                <div ref={list} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0} className="min-h-0 grow overflow-y-auto overscroll-contain -outline-offset-3">
-                    <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-end gap-1.5 px-4 pt-5 pb-4">
+                <div ref={list} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0} className="min-h-0 grow overflow-y-auto overscroll-contain -outline-offset-3 [scrollbar-gutter:stable_both-edges]">
+                    <div className="page flex min-h-full flex-col justify-end gap-1.5 pt-5 pb-4">
                         {!open && <p role="status" className="my-auto self-center text-lg text-soft">Opening the room…</p>}
                         {open && !notes.length && (
                             <div className="my-auto flex flex-col items-center text-center">
@@ -90,7 +94,7 @@ export function Room({ code }: { code: string }) {
                         {notes.map((n, i) => <NoteView key={n.id} note={n} mine={n.from === me.from} first={notes[i - 1]?.from !== n.from} room={room} />)}
                     </div>
                 </div>
-                <div className="relative mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-5">
+                <div className="page relative pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                     {below && (
                         <button className="btn btn-main absolute -top-14 left-1/2 -translate-x-1/2 shadow-lg" onClick={() => list.current!.scrollTo({ top: list.current!.scrollHeight })}>
                             New messages

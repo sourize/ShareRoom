@@ -16,7 +16,7 @@ export function NoteView({ note, mine, first, room }: { note: Note; mine: boolea
     return (
         <article className={`arrive flex max-w-full gap-2.5 ${mine ? "flex-row-reverse" : ""} ${first ? "mt-4" : ""}`}>
             {!mine && <div className="w-8 shrink-0 pt-6">{first && <Avatar id={note.from} name={note.name} small />}</div>}
-            <div className={`flex min-w-0 flex-col ${mine ? "max-w-[88%] items-end" : "max-w-[84%] items-start"}`}>
+            <div className={`flex min-w-0 flex-col ${mine ? "max-w-[min(88%,38rem)] items-end" : "max-w-[min(84%,38rem)] items-start"}`}>
                 {first && <p className="mb-1 px-1 text-sm font-semibold text-soft">{mine ? "You" : note.name}</p>}
                 <div aria-busy={waiting} className={`flex max-w-full items-center gap-1 ${mine ? "flex-row-reverse" : ""} ${waiting ? "opacity-60" : ""}`}>
                     {note.kind === "text" && <>

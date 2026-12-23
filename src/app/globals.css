@@ -4,7 +4,7 @@
   --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   --color-ink: #17162a;
-  --color-soft: #55546b;
+  --color-soft: #4a495f;
   --color-line: #e4e3ef;
   --color-brand: #4a37f0;
   --color-brand-deep: #3a28d0;
@@ -15,7 +15,7 @@
 
 @layer base {
   html {
-    background: var(--wall);
+    background: var(--low);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -28,17 +28,19 @@
 }
 
 @layer components {
-  /* Window light on the wall. lib/light.ts sets the variables; it drifts and warms as the room's time passes. */
-  .wall { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--wall); }
-  .beam {
-    position: absolute; left: 50%; top: 50%; width: max(56vw, 440px); height: max(84vh, 560px);
-    display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 20px;
-    filter: blur(12px);
-    transform: translate(calc(-46% + var(--sun) * 22vw), calc(-52% - var(--sun) * 10vh)) skewY(calc(-9deg - var(--sun) * 9deg)) skewX(8deg);
+  /* lib/light.ts sets the colours and --gone, from 0 (morning) to 1 (dusk). */
+  .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(var(--high), var(--low) 72%); }
+  .sun {
+    position: absolute; left: calc(91% - var(--gone) * 14%); top: calc(11% + var(--gone) * 70%); width: clamp(110px, 13vw, 200px); aspect-ratio: 1; border-radius: 50%;
+    translate: -50% 0; background: var(--sun); box-shadow: 0 0 90px 50px color-mix(in srgb, var(--sun) 55%, transparent);
   }
-  .beam i { background: var(--beam); border-radius: 18px; }
+  .hills { position: absolute; inset: auto 0 0; width: 100%; height: 27%; }
 
-  .card { background: #fff; border-radius: 24px; border: 1px solid var(--color-line); box-shadow: 0 18px 50px -18px rgb(60 45 160 / 0.22); }
+  /* The one width every part of the site shares. */
+  .page { width: 100%; max-width: 58rem; margin-inline: auto; padding-inline: 1rem; }
+  .bar { display: flex; align-items: center; height: 4rem; padding-inline: 0.875rem 0.625rem; border-radius: 22px; }
+
+  .card { background: #fff; border-radius: 22px; border: 1px solid var(--color-line); box-shadow: 0 12px 32px -16px rgb(40 34 100 / 0.25); }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.1rem;
@@ -66,7 +68,4 @@
   .arrive { animation: arrive 0.22s ease-out; }
   @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
   dialog[open] { animation: arrive 0.18s ease-out; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .beam { transform: translate(-40%, -54%) skewY(-12deg) skewX(8deg); }
 }

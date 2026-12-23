@@ -199,9 +199,15 @@ test("names: a new name reaches the other person", async ({ page, browser }, inf
 test("a name given at the door is used, and the front page fits one screen", async ({ page, browser }, info) => {
     await page.goto("/")
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
+    // On the way in, nothing may claim the link is broken.
+    await page.evaluate(() => {
+        const seen = window as unknown as { broken?: boolean }
+        new MutationObserver(() => { seen.broken ||= document.body.innerText.includes("This link is not complete") }).observe(document.body, { childList: true, subtree: true })
+    })
     await page.getByLabel("Your name").fill("Ravi")
     await page.getByRole("button", { name: "Open a room" }).click()
     await expect(page.getByText("You’re the first one here")).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { broken?: boolean }).broken ?? false)).toBe(false)
     const other = await guest(browser, page.url(), info.project.name === "desktop")
     await expect(people(other)).toHaveAccessibleName("2 here You, Ravi")
 })

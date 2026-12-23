@@ -47,12 +47,11 @@ function contrast(a: number[], b: number[]) {
     return (hi + 0.05) / (lo + 0.05)
 }
 
-test("light: text on the wall is readable at every moment, from morning to dusk", () => {
+test("light: text on the sky is readable at every moment, from morning to dusk", () => {
     const css = readFileSync("src/app/globals.css", "utf8")
     const colour = (name: string) => css.match(new RegExp(`--color-${name}: #(..)(..)(..);`))!.slice(1).map((h) => parseInt(h, 16))
     for (let t = 0; t <= 1; t += 0.001) {
-        const { wall, beam } = lightAt(t)
-        for (const behind of [wall, beam]) {
+        for (const behind of Object.values(lightAt(t))) {
             assert.ok(contrast(colour("ink"), behind) >= 7, `ink at ${t}`)
             assert.ok(contrast(colour("soft"), behind) >= 4.5, `soft text at ${t}: ${contrast(colour("soft"), behind)}`)
         }

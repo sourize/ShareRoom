@@ -15,7 +15,7 @@ Home: [shareroom.sourish.me](https://shareroom.sourish.me)
 - Join by link, QR code, or a 12-character code you can read out loud.
 - The bar at the top always shows the time left and who is here.
 - Messages, code with colours, screenshots by paste, files by drag and drop.
-- Sunlight in the background warms as the time runs out, and turns to dusk in the last minutes.
+- The sun in the background goes down as the time runs out, and it is dusk in the last minutes.
 - Works on a phone, with a keyboard, and with reduced motion. Text contrast is tested at every moment of the light.
 - Keeps your message if you go offline, and catches you up when you are back.
 
