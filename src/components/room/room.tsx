@@ -66,11 +66,11 @@ export function Room({ code }: { code: string }) {
     return (
         <div className="mx-auto grid h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-1 lg:gap-12 lg:px-8">
             <Wall />
-            <h1 className="sr-only">Room</h1>
             <p className="sr-only" role="status">{open && (minutes === 5 || minutes === 1) ? `${minutes} minute${minutes > 1 ? "s" : ""} left` : ""}</p>
 
             <header className="flex items-end justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 lg:flex-col lg:items-stretch lg:justify-start lg:overflow-y-auto lg:px-0 lg:pt-8 lg:pb-8">
                 <div>
+                    <h1 className="sr-only">Room</h1>
                     <div className="clock -ml-0.5 min-h-[0.85em] text-[3.4rem] lg:text-[7.2rem]" role="timer" aria-label="Time left">{times && clock(left)}</div>
                     <p className="mt-1.5 font-semibold lg:mt-3">{times ? "of light left" : "Opening the door…"}</p>
                 </div>
