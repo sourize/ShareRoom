@@ -8,11 +8,13 @@ revoke all on schema private from public;
 create table private.rooms (
   id         text primary key check (id ~ '^[0-9a-f]{32}$'),
   owner      uuid not null,
+  opener     text not null, -- salted hash of the address that opened it
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
   bytes      bigint not null default 0
 );
 create index rooms_expires_at on private.rooms (expires_at);
+create index rooms_opener on private.rooms (opener);
 
 create table private.notes (
   seq     bigint generated always as identity primary key,
@@ -59,6 +61,10 @@ begin
 
   -- cf-connecting-ip is set by Supabase's edge, so a visitor cannot fake it. Only a salted hash is kept.
   visitor := coalesce(headers->>'cf-connecting-ip', split_part(headers->>'x-forwarded-for', ',', 1), 'unknown');
+  -- One IPv6 customer usually holds a whole /64, so that counts as one visitor.
+  if visitor like '%:%' then
+    visitor := network(set_masklen(visitor::inet, 64))::text;
+  end if;
   select encode(sha256(convert_to(value || visitor, 'UTF8')), 'hex') into visitor from private.salt;
   perform pg_advisory_xact_lock(hashtext(visitor));
   if (select count(*) from private.opens where who = visitor) >= 30 then
@@ -66,8 +72,8 @@ begin
   end if;
   insert into private.opens (who) values (visitor);
 
-  insert into private.rooms (id, owner, expires_at)
-  values (p_room, p_owner, now() + make_interval(mins => p_minutes))
+  insert into private.rooms (id, owner, opener, expires_at)
+  values (p_room, p_owner, visitor, now() + make_interval(mins => p_minutes))
   returning * into room;
   return json_build_object('now', now(), 'opened', room.created_at, 'ends', room.expires_at);
 end $$;
@@ -97,7 +103,8 @@ declare
   file bytea;
   size bigint;
 begin
-  if p_body is null or length(p_body) not between 1 and 120000 then
+  -- Base64 only, so one character is one byte.
+  if p_body is null or length(p_body) not between 1 and 120000 or p_body !~ '^[A-Za-z0-9+/]+={0,2}$' then
     raise exception 'note_too_big';
   end if;
   -- Check the encoded length first, so an oversized file is refused before it is decoded.
@@ -119,7 +126,12 @@ begin
      or (select count(*) from private.notes where room_id = p_room) >= 300 then
     raise exception 'room_full';
   end if;
-  -- Keeps a flood of uploads from filling the whole database.
+  -- One visitor's rooms together hold 75 MB, so nobody can use up the whole service alone.
+  if (select sum(bytes) from private.rooms where opener = room.opener) + size > 75 * 1024 * 1024 then
+    raise exception 'visitor_full';
+  end if;
+  -- Keeps a flood of uploads from filling the whole database. Uploads at the same moment can overshoot by a few
+  -- files, which the space between this and the free plan's 500 MB allows for.
   if (select sum(bytes) from private.rooms) + size > 300 * 1024 * 1024 then
     raise exception 'service_full';
   end if;

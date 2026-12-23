@@ -12,6 +12,7 @@ const MESSAGES = {
     room_gone: "This room has ended.",
     service_full: "ShareRoom is full right now. Try again in a few minutes.",
     too_many_rooms: "You have opened a lot of rooms. Try again in an hour.",
+    visitor_full: "The rooms opened from this connection are holding too much. End one first.",
     unreachable: "Could not reach ShareRoom. Check your connection.",
 }
 

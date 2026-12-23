@@ -48,7 +48,7 @@ Checked in the database, not only in the page.
 | --- | --- |
 | File size | 5 MB |
 | Room | 25 MB, 300 notes |
-| Rooms opened by one visitor | 30 an hour |
+| Rooms opened by one visitor | 30 an hour, 75 MB together |
 | Everything stored at once | 300 MB |
 
 ## How it is built

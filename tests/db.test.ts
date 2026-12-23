@@ -52,7 +52,7 @@ test("access: only the five room functions are open to visitors", async () => {
 test("access: one room never shows another room's notes or files", async () => {
     await open(A)
     await open(B)
-    const id = await add(A, "for A", bytes(10))
+    const id = await add(A, "forA", bytes(10))
     assert.equal((await read(A))!.notes.length, 1)
     assert.equal((await read(B))!.notes.length, 0)
     assert.equal(await file(B, id), null)
@@ -110,6 +110,7 @@ test("limits: 5 MB a file, 25 MB a room, 300 notes a room", async () => {
     await assert.rejects(add(A, "x", bytes(6 * MB)), /file_too_big/)
     await assert.rejects(add(A, "x".repeat(120001)), /note_too_big/)
     await assert.rejects(add(A, ""), /note_too_big/)
+    await assert.rejects(add(A, "\u{1F600}".repeat(9)), /note_too_big/) // not base64: would be 4 bytes a character
     assert.equal(await count("notes"), 0)
     await add(A, "x", bytes(5 * MB + 28))
     await db.query("update private.rooms set bytes = $1", [25 * MB - 10])
@@ -123,8 +124,17 @@ test("limits: 5 MB a file, 25 MB a room, 300 notes a room", async () => {
 test("limits: uploads stop before the database fills up", async () => {
     await open(A)
     await open(B)
-    await db.query("update private.rooms set bytes = $1 where id = $2", [300 * MB, B])
+    await db.query("update private.rooms set bytes = $1, opener = 'someone else' where id = $2", [300 * MB, B])
     await assert.rejects(add(A), /service_full/)
+})
+
+test("limits: one visitor cannot use up the space for everyone", async () => {
+    await open(A)
+    await open(B)
+    await db.query("update private.rooms set bytes = $1 where id = $2", [75 * MB, B])
+    await assert.rejects(add(A), /visitor_full/)
+    await db.query("update private.rooms set opener = 'someone else' where id = $1", [B])
+    await add(A)
 })
 
 test("limits: one visitor opens 30 rooms an hour, and others are not affected", async () => {
@@ -134,6 +144,12 @@ test("limits: one visitor opens 30 rooms an hour, and others are not affected", 
     await assert.rejects(open(A), /too_many_rooms/)
     await from("203.0.113.2")
     await open(A)
+    await from("2001:db8:1:2::1")
+    await open(B)
+    await from("2001:db8:1:2:ffff::9")
+    await open("c".repeat(32))
+    const same = await db.query("select 1 from private.opens group by who having count(*) = 2")
+    assert.equal(same.rows.length, 1, "one IPv6 network is one visitor")
     const { rows } = await db.query<{ who: string }>("select distinct who from private.opens")
     assert.ok(rows.every((r) => /^[0-9a-f]{64}$/.test(r.who)), "the address itself is never stored")
     await db.exec("select set_config('request.headers', '', false)")

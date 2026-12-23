@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { RealtimeChannel } from "@supabase/supabase-js"
 import { deriveRoom, seal, sealJson, unseal, unsealJson, type RoomKey } from "@/lib/crypto"
 import { call, supabase } from "@/lib/supabase"
-import { isPayload, type Note, type Payload } from "@/lib/note"
+import { readPayload, type Note, type Payload } from "@/lib/note"
 import { ownerToken, whoAmI } from "@/lib/room"
 
 type Snapshot = { now: string; opened: string; ends: string; notes: { seq: number; id: string; body: string }[] }
@@ -62,8 +62,8 @@ export function useRoom(code: string) {
 
             const fresh = (await Promise.all(snap.notes.map(async ({ id, seq, body }) => {
                 try {
-                    const note = await unsealJson<unknown>(key, id, body)
-                    return isPayload(note) ? { ...note, id, seq } : null
+                    const note = readPayload(await unsealJson<unknown>(key, id, body))
+                    return note && { ...note, id, seq }
                 } catch {
                     return null // not written with this room's key
                 }

@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { deriveRoom, newCode, parseCode, seal, sealJson, unseal, unsealJson } from "../src/lib/crypto.ts"
 import { contrast, lightAt } from "../src/lib/light.ts"
-import { isPayload } from "../src/lib/note.ts"
+import { readPayload } from "../src/lib/note.ts"
 import { highlight, looksLikeCode } from "../src/lib/highlight.ts"
 
 test("room codes: 60 random bits, readable, and forgiving to type", () => {
@@ -61,11 +61,12 @@ test("pasted code is spotted, prose is not", () => {
     assert.ok(!looksLikeCode("const x = 1;"))
 })
 
-test("a malformed note is dropped instead of breaking the room", () => {
+test("a malformed note is dropped, and unknown fields never get in", () => {
     const ok = { from: "a", name: "Wren", kind: "text", text: "hi" }
-    assert.ok(isPayload(ok))
-    assert.ok(isPayload({ ...ok, kind: "file", text: "", file: { name: "a.png", type: "image/png", size: 9, width: 4, height: 3 } }))
+    const file = { name: "a.png", type: "image/png", size: 9, width: 4, height: 3 }
+    assert.deepEqual(readPayload({ ...ok, error: { a: 1 }, blob: 1, seq: {}, file: {} }), ok)
+    assert.deepEqual(readPayload({ ...ok, kind: "file", file: { ...file, extra: {} } }), { ...ok, kind: "file", file })
     for (const bad of [null, 1, "x", [], {}, { ...ok, text: { a: 1 } }, { ...ok, name: null }, { ...ok, name: "x".repeat(25) }, { ...ok, kind: "html" },
-        { ...ok, kind: "file" }, { ...ok, file: {} }, { ...ok, kind: "file", file: { name: {}, type: "", size: 1 } },
-        { ...ok, kind: "file", file: { name: "a", type: "", size: 1, width: -1, height: 0 } }]) assert.ok(!isPayload(bad), JSON.stringify(bad))
+        { ...ok, kind: "file" }, { ...ok, kind: "file", file: { ...file, name: {} } }, { ...ok, kind: "file", file: { ...file, width: -1 } }])
+        assert.equal(readPayload(bad), null, JSON.stringify(bad))
 })
